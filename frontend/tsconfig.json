@@ -9,6 +9,7 @@
       "@/*": ["./*"]
     },
     "strict": true,
+    "allowJs": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noImplicitAny": true,
