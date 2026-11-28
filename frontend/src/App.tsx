@@ -9,7 +9,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Layout shell com sidebar
-import Layout from './components/Layout.jsx';
+import Layout from './components/Layout';
 
 // Páginas da aplicação
 import Dashboard from './pages/Dashboard';
