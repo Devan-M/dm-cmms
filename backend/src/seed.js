@@ -49,7 +49,7 @@ const fabricantes = ['Siemens', 'Romi', 'WEG', 'Atlas Copco', 'Schneider', 'Fanu
 
 const tiposOS = ['Corretiva', 'Preventiva', 'Preditiva', 'Inspeção'];
 const prioridadesOS = ['Alta', 'Média', 'Baixa'];
-const statusOS = ['Em Aberto', 'Em Andamento', 'Concluída', 'Cancelada', 'Pendente'];
+const statusOS = ['Em Aberto', 'Em Andamento', 'Concluída', 'Cancelada'];
 
 const falhasDescricoes = [
   'Vibração excessiva nos mancais do motor principal.',
