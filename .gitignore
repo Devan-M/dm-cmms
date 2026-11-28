@@ -1,0 +1,44 @@
+# Dependências (Node / React / Backend)
+node_modules/
+.pnp
+.pnp.js
+
+# Variáveis de ambiente e segredos (Nunca suba senhas ou chaves!)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+*.key
+
+# Builds e arquivos compilados
+dist/
+build/
+out/
+.next/
+coverage/
+
+# Logs e cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+.eslintcache
+.cache/
+
+# Banco de dados locais (caso use SQLite)
+*.sqlite
+*.sqlite3
+*.db
+
+# Sistema Operacional (Windows / macOS)
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editores de código (VS Code)
+.vscode/*
+!.vscode/extensions.json
+.idea/
