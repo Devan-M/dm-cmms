@@ -1,0 +1,12 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.*.local
+
+# Arquivos de sistema e build (opcionais, mas recomendados)
+.DS_Store
+dist/
+build/

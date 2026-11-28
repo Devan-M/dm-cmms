@@ -1,0 +1,462 @@
+import React, { useEffect, useState } from 'react';
+import { PlusCircle, RefreshCw, Save, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { apiRequest } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+
+function Usuarios() {
+  const { user: userContext } = useAuth();
+  const [usuario, setUsuario] = useState(null);
+  const [usuarios, setUsuarios] = useState([]);
+  const [mensagem, setMensagem] = useState('');
+  const [erro, setErro] = useState('');
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [perfil, setPerfil] = useState({ nome: '', email: '', dataNascimento: '' });
+  const [senhas, setSenhas] = useState({ senhaAtual: '', novaSenha: '' });
+  const [novaConta, setNovaConta] = useState({
+    nome: '',
+    email: '',
+    dataNascimento: '',
+    senha: '',
+    perfil: 'tecnico',
+  });
+  const [expandirCadastro, setExpandirCadastro] = useState(false);
+  const [expandirDados, setExpandirDados] = useState(false);
+
+  // Paginação
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [itensPorPagina] = useState(5);
+
+  const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin';
+
+  const formatarDataInput = (dataRaw) => {
+    if (!dataRaw) return '';
+    try {
+      const d = new Date(dataRaw);
+      if (isNaN(d.getTime())) return dataRaw;
+      return d.toISOString().slice(0, 10);
+    } catch {
+      return dataRaw;
+    }
+  };
+
+  const carregarDados = async () => {
+    try {
+      setErro('');
+      const resultado = await apiRequest('/usuarios/me');
+      const usr = resultado.usuario || resultado;
+      setUsuario(usr);
+      setPerfil({
+        nome: usr.nome || '',
+        email: usr.email || '',
+        dataNascimento: formatarDataInput(usr.dataNascimento),
+      });
+
+      if (usr.perfil === 'admin') {
+        const lista = await apiRequest('/usuarios');
+        setUsuarios(lista.usuarios || lista || []);
+      }
+    } catch (error) {
+      setErro(error.message || 'Erro ao carregar dados do usuário');
+      if (userContext) {
+        setUsuario(userContext);
+        setPerfil({
+          nome: userContext.nome || '',
+          email: userContext.email || '',
+          dataNascimento: '',
+        });
+      }
+    } finally {
+      setCarregando(false);
+    }
+  };
+
+  useEffect(() => {
+    carregarDados();
+  }, []);
+
+  const salvarConta = async (event) => {
+    event.preventDefault();
+    setMensagem('');
+    setErro('');
+    setSalvando(true);
+    try {
+      const body = { ...perfil };
+      if (senhas.novaSenha) {
+        body.senhaAtual = senhas.senhaAtual;
+        body.novaSenha = senhas.novaSenha;
+      }
+      const resultado = await apiRequest('/usuarios/me', {
+        method: 'PUT',
+        data: body,
+      });
+
+      setMensagem('Dados atualizados com sucesso.');
+      setUsuario(resultado.usuario || { ...usuario, ...perfil });
+      setSenhas({ senhaAtual: '', novaSenha: '' });
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const cadastrarUsuario = async (event) => {
+    event.preventDefault();
+    setMensagem('');
+    setErro('');
+    setSalvando(true);
+    try {
+      await apiRequest('/usuarios', {
+        method: 'POST',
+        data: novaConta,
+      });
+
+      setMensagem('Usuário cadastrado com sucesso.');
+      setNovaConta({
+        nome: '',
+        email: '',
+        dataNascimento: '',
+        senha: '',
+        perfil: 'tecnico',
+      });
+      const lista = await apiRequest('/usuarios');
+      setUsuarios(lista.usuarios || lista || []);
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const alternarStatus = async (item) => {
+    setMensagem('');
+    setErro('');
+    try {
+      const novoAtivo = !item.ativo;
+      await apiRequest(`/usuarios/${item.id || item._id}/status`, {
+        method: 'PATCH',
+        data: { ativo: novoAtivo },
+      });
+
+      setUsuarios((prev) =>
+        prev.map((u) => (u.id === item.id || u._id === item._id ? { ...u, ativo: novoAtivo } : u))
+      );
+      setMensagem(`Status de ${item.nome} atualizado.`);
+    } catch (error) {
+      setErro(error.message);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-slate-200/80 pb-4">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">Minha Conta</h2>
+        <p className="text-sm text-slate-500">Gerencie seus dados de acesso e preferências do sistema</p>
+      </div>
+
+      {mensagem && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+          {mensagem}
+        </div>
+      )}
+
+      {erro && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+          {erro}
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {/* Card Meus Dados */}
+        <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+            <h3 className="text-base font-semibold text-slate-900">Meus Dados</h3>
+          </div>
+
+          <div className="p-6">
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Nome Atual</span>
+                <p className="mt-1 text-sm font-bold text-slate-800">{usuario?.nome || '—'}</p>
+              </div>
+
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">E-mail</span>
+                <p className="mt-1 text-sm font-bold text-slate-800">{usuario?.email || '—'}</p>
+              </div>
+
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Nível de Acesso</span>
+                <p className="mt-1">
+                  <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 uppercase">
+                    {usuario?.perfil || 'técnico'}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              onClick={() => setExpandirDados((v) => !v)}
+            >
+              {expandirDados ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {expandirDados ? 'Ocultar Edição de Perfil' : 'Alterar Meus Dados ou Senha'}
+            </button>
+
+            {expandirDados && (
+              <form onSubmit={salvarConta} className="mt-6 border-t border-slate-100 pt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nome Completo</label>
+                  <input
+                    type="text"
+                    value={perfil.nome}
+                    onChange={(e) => setPerfil({ ...perfil, nome: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">E-mail</label>
+                  <input
+                    type="email"
+                    value={perfil.email}
+                    onChange={(e) => setPerfil({ ...perfil, email: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Senha Atual</label>
+                  <input
+                    type="password"
+                    placeholder="Obrigatória para alterar senha"
+                    value={senhas.senhaAtual}
+                    onChange={(e) => setSenhas({ ...senhas, senhaAtual: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nova Senha</label>
+                  <input
+                    type="password"
+                    placeholder="Mínimo 6 caracteres"
+                    value={senhas.novaSenha}
+                    onChange={(e) => setSenhas({ ...senhas, novaSenha: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={salvando}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
+                  >
+                    <Save size={16} /> {salvando ? 'Salvando...' : 'Salvar Alterações'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </article>
+
+        {/* Bloco Admin: Cadastro de novos usuários */}
+        {ehAdmin && (
+          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+              <h3 className="text-base font-semibold text-slate-900">Cadastrar Novo Usuário</h3>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 transition"
+                onClick={() => setExpandirCadastro((v) => !v)}
+              >
+                {expandirCadastro ? <ChevronUp size={16} /> : <PlusCircle size={16} />}
+                {expandirCadastro ? 'Ocultar' : 'Novo Usuário'}
+              </button>
+            </div>
+
+            {expandirCadastro && (
+              <form onSubmit={cadastrarUsuario} className="p-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nome Completo</label>
+                  <input
+                    type="text"
+                    value={novaConta.nome}
+                    onChange={(e) => setNovaConta({ ...novaConta, nome: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">E-mail</label>
+                  <input
+                    type="email"
+                    value={novaConta.email}
+                    onChange={(e) => setNovaConta({ ...novaConta, email: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Senha Provisória</label>
+                  <input
+                    type="password"
+                    value={novaConta.senha}
+                    onChange={(e) => setNovaConta({ ...novaConta, senha: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Perfil</label>
+                  <select
+                    value={novaConta.perfil}
+                    onChange={(e) => setNovaConta({ ...novaConta, perfil: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  >
+                    <option value="tecnico">Técnico</option>
+                    <option value="gestor">Gestor</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={salvando}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
+                  >
+                    <PlusCircle size={16} /> Cadastrar Usuário
+                  </button>
+                </div>
+              </form>
+            )}
+          </article>
+        )}
+
+        {/* Tabela de Usuários Cadastrados */}
+        {ehAdmin && (
+          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+              <h3 className="text-base font-semibold text-slate-900">Usuários Cadastrados</h3>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-600">
+                <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-6 py-3">Nome</th>
+                    <th className="px-6 py-3">E-mail</th>
+                    <th className="px-6 py-3">Perfil</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(() => {
+                    const inicio = (paginaAtual - 1) * itensPorPagina;
+                    const paginados = usuarios.slice(inicio, inicio + itensPorPagina);
+
+                    if (paginados.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-400">
+                            Nenhum usuário cadastrado.
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    return paginados.map((u) => {
+                      const uid = u.id || u._id;
+                      return (
+                        <tr key={uid} className="hover:bg-slate-50/60 transition">
+                          <td className="px-6 py-3.5 font-medium text-slate-800">{u.nome}</td>
+                          <td className="px-6 py-3.5 text-slate-600">{u.email}</td>
+                          <td className="px-6 py-3.5">
+                            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 capitalize">
+                              {u.perfil}
+                            </span>
+                          </td>
+                          <td className="px-6 py-3.5">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
+                              u.ativo
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                            }`}>
+                              {u.ativo ? 'Ativo' : 'Inativo'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-3.5 text-right">
+                            <button
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                              title="Alternar Ativo/Inativo"
+                              onClick={() => alternarStatus(u)}
+                            >
+                              <RefreshCw size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Paginação */}
+            {(() => {
+              const totalPaginas = Math.ceil(usuarios.length / itensPorPagina) || 1;
+              const inicioIndex = usuarios.length === 0 ? 0 : (paginaAtual - 1) * itensPorPagina + 1;
+              const fimIndex = Math.min(paginaAtual * itensPorPagina, usuarios.length);
+
+              return (
+                <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 gap-3">
+                  <div>
+                    Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{usuarios.length}</strong> usuários
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPaginaAtual((p) => Math.max(p - 1, 1))}
+                      disabled={paginaAtual === 1}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
+                      title="Página anterior"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+
+                    <span className="px-2 font-medium text-slate-700">
+                      {paginaAtual} de {totalPaginas}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setPaginaAtual((p) => Math.min(p + 1, totalPaginas))}
+                      disabled={paginaAtual >= totalPaginas}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
+                      title="Próxima página"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </article>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default Usuarios;
