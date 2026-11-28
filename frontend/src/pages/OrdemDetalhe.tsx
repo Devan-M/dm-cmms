@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Edit3, Save, X, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Edit3, Save, X, Trash2, Check, ArrowRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { toast } from 'react-toastify';
 
@@ -397,39 +397,124 @@ const OrdemDetalhe: React.FC = () => {
               </div>
             )}
 
-            {/* Linha do Tempo */}
-            <div className="border-t border-slate-100 p-6">
-              <h4 className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500">Linha do Tempo</h4>
-              <div className="flex items-center justify-between sm:justify-start sm:gap-12">
-                {['Em Aberto', 'Em Andamento', 'Concluída'].map((step, i) => {
-                  const stepIndex = ['Em Aberto', 'Em Andamento', 'Concluída'].indexOf(ordem.status);
-                  const isPastOrCurrent = i <= stepIndex && ordem.status !== 'Cancelada';
-                  const isCurrent = step === ordem.status;
+            {/* Linha do Tempo (Horizontal Stepper) */}
+            <div className="border-t border-slate-100 p-6 sm:p-8">
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold uppercase tracking-wider text-slate-800">Linha do Tempo da Ordem</h4>
+                  <p className="text-xs text-slate-500">Acompanhamento das etapas do ciclo de manutenção</p>
+                </div>
 
-                  return (
-                    <div key={step} className="flex items-center gap-3">
-                      <div
-                        className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                          isCurrent
-                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
-                            : isPastOrCurrent
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 text-slate-500'
-                        }`}
+                {ordem.status !== 'Cancelada' && (
+                  <div className="flex items-center gap-2">
+                    {/* Botão Voltar Etapa */}
+                    {ordem.status !== 'Em Aberto' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatusRapido(ordem.status === 'Concluída' ? 'Em Andamento' : 'Em Aberto')}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
                       >
-                        {i + 1}
+                        <ArrowLeft size={14} /> Etapa Anterior
+                      </button>
+                    )}
+
+                    {/* Botão Avançar Etapa */}
+                    {proximo && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateStatusRapido(proximo)}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 transition"
+                      >
+                        Avançar: {proximo} <ArrowRight size={14} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Stepper Horizontal */}
+              <div className="relative pt-2 pb-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4 relative">
+                  {[
+                    { title: 'Abertura da OS', desc: 'Em Aberto', time: formatarData(ordem.dataAbertura || ordem.createdAt) },
+                    { title: 'Em Execução', desc: 'Em Andamento', time: ordem.status === 'Em Aberto' ? 'Aguardando início' : 'Em progresso' },
+                    { title: 'Conclusão', desc: 'Concluída', time: ordem.status === 'Concluída' ? 'Finalizada' : 'Previsão pendente' },
+                  ].map((step, i) => {
+                    const statusSequence = ['Em Aberto', 'Em Andamento', 'Concluída'];
+                    const currentIdx = statusSequence.indexOf(ordem.status);
+
+                    const isCompleted = ordem.status !== 'Cancelada' && i < currentIdx;
+                    const isActive = ordem.status !== 'Cancelada' && i === currentIdx;
+                    const isPending = ordem.status !== 'Cancelada' && i > currentIdx;
+
+                    return (
+                      <div key={step.title} className="relative flex flex-col md:flex-row items-start gap-4">
+                        {/* Linha conectora entre os steps (no desktop) */}
+                        {i < 2 && (
+                          <div
+                            className={`hidden md:block absolute left-10 top-5 -right-4 h-0.5 z-0 transition-colors ${
+                              isCompleted ? 'bg-slate-900' : 'bg-slate-200'
+                            }`}
+                          />
+                        )}
+
+                        {/* Círculo do Step */}
+                        <div
+                          className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-all shadow-xs ${
+                            isCompleted
+                              ? 'bg-slate-900 text-white'
+                              : isActive
+                              ? 'border-2 border-slate-900 bg-white text-slate-900 ring-4 ring-slate-100'
+                              : 'border-2 border-slate-200 bg-white text-slate-400'
+                          }`}
+                        >
+                          {isCompleted ? <Check size={18} strokeWidth={2.5} /> : i + 1}
+                        </div>
+
+                        {/* Conteúdo do Step */}
+                        <div className="flex-1">
+                          <h5
+                            className={`text-sm font-bold tracking-tight ${
+                              isCompleted || isActive ? 'text-slate-900' : 'text-slate-400'
+                            }`}
+                          >
+                            {step.title}
+                          </h5>
+
+                          <div className="mt-1">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                isCompleted
+                                  ? 'bg-emerald-50 text-emerald-800'
+                                  : isActive
+                                  ? 'bg-blue-50 text-blue-700'
+                                  : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {step.desc}
+                            </span>
+                          </div>
+
+                          <p className="mt-1.5 text-[11px] text-slate-400">{step.time}</p>
+                        </div>
                       </div>
-                      <span className={`text-xs font-medium ${isCurrent ? 'text-blue-600 font-bold' : isPastOrCurrent ? 'text-slate-800' : 'text-slate-400'}`}>
-                        {step}
-                      </span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
 
               {ordem.status === 'Cancelada' && (
-                <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-800">
-                  <strong>OS Cancelada:</strong> Esta ordem de serviço foi interrompida ou cancelada sem conclusão.
+                <div className="mt-6 rounded-xl border border-rose-200 bg-rose-50/80 p-4 text-xs text-rose-800 flex items-center justify-between">
+                  <span>
+                    <strong>OS Cancelada:</strong> Esta ordem de serviço foi interrompida ou cancelada sem conclusão.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateStatusRapido('Em Aberto')}
+                    className="ml-3 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                  >
+                    Reabrir OS
+                  </button>
                 </div>
               )}
             </div>
