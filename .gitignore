@@ -3,7 +3,7 @@
 .pnp
 .pnp.js
 
-# Variáveis de ambiente e segredos (Nunca suba senhas ou chaves!)
+# Variáveis de ambiente e segredos 
 .env
 .env.local
 .env.development.local
@@ -28,9 +28,7 @@ pnpm-debug.log*
 .eslintcache
 .cache/
 
-# Banco de dados locais (caso use SQLite)
-*.sqlite
-*.sqlite3
+# Banco de dados locais
 *.db
 
 # Sistema Operacional (Windows / macOS)
