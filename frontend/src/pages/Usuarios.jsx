@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { PlusCircle, RefreshCw, Save, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import '../styles/usuarios.css';
 
 function Usuarios() {
   const { user: userContext } = useAuth();
@@ -24,9 +23,9 @@ function Usuarios() {
   const [expandirCadastro, setExpandirCadastro] = useState(false);
   const [expandirDados, setExpandirDados] = useState(false);
 
-  // Estados de paginação para Usuários Cadastrados
+  // Paginação
   const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina, setItensPorPagina] = useState(5);
+  const [itensPorPagina] = useState(5);
 
   const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin';
 
@@ -44,7 +43,6 @@ function Usuarios() {
   const carregarDados = async () => {
     try {
       setErro('');
-      // Usa o apiRequest centralizado com token automático
       const resultado = await apiRequest('/usuarios/me');
       const usr = resultado.usuario || resultado;
       setUsuario(usr);
@@ -60,7 +58,6 @@ function Usuarios() {
       }
     } catch (error) {
       setErro(error.message || 'Erro ao carregar dados do usuário');
-      // Fallback para o usuário do contexto se existir
       if (userContext) {
         setUsuario(userContext);
         setPerfil({
@@ -152,309 +149,255 @@ function Usuarios() {
   };
 
   return (
-    <div className="page-content">
-      <div className="main-header">
-        <div>
-          <h2>Minha Conta</h2>
-          <p>Gerencie seus dados de acesso e preferências do sistema</p>
-        </div>
+    <div className="space-y-6">
+      <div className="border-b border-slate-200/80 pb-4">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">Minha Conta</h2>
+        <p className="text-sm text-slate-500">Gerencie seus dados de acesso e preferências do sistema</p>
       </div>
 
-      {mensagem && <div className="alerta-sucesso" style={{ padding: '0.75rem', marginBottom: '1rem', backgroundColor: '#dcfce7', color: '#166534', borderRadius: '6px' }}>{mensagem}</div>}
-      {erro && <div className="alerta-erro" style={{ padding: '0.75rem', marginBottom: '1rem', backgroundColor: '#fee2e2', color: '#991b1b', borderRadius: '6px' }}>{erro}</div>}
+      {mensagem && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
+          {mensagem}
+        </div>
+      )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <article className="card-painel">
-          <div 
-            className="painel-cabecalho-simples" 
-            onClick={() => setExpandirDados(!expandirDados)}
-            style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', userSelect: 'none' }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h3 style={{ margin: 0 }}>Dados Pessoais</h3>
-              <span className="badge-perfil">{usuario?.perfil || 'Usuário'}</span>
-            </div>
-            <button
-              type="button"
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                color: '#2563eb',
-                fontWeight: 600,
-                fontSize: '0.85rem'
-              }}
-            >
-              {expandirDados ? (
-                <>
-                  Recolher <ChevronUp size={18} />
-                </>
-              ) : (
-                <>
-                  Expandir <ChevronDown size={18} />
-                </>
-              )}
-            </button>
+      {erro && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-800">
+          {erro}
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {/* Card Meus Dados */}
+        <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+            <h3 className="text-base font-semibold text-slate-900">Meus Dados</h3>
           </div>
 
-          {expandirDados && (
-            <form onSubmit={salvarConta} className="form-usuario" style={{ marginTop: '1.25rem' }}>
-              <div className="form-group">
-                <label htmlFor="usr-nome">Nome Completo</label>
-                <input
-                  id="usr-nome"
-                  type="text"
-                  value={perfil.nome}
-                  onChange={(e) => setPerfil({ ...perfil, nome: e.target.value })}
-                  required
-                />
+          <div className="p-6">
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Nome Atual</span>
+                <p className="mt-1 text-sm font-bold text-slate-800">{usuario?.nome || '—'}</p>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="usr-email">E-mail</label>
-                <input
-                  id="usr-email"
-                  type="email"
-                  value={perfil.email}
-                  onChange={(e) => setPerfil({ ...perfil, email: e.target.value })}
-                  required
-                />
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">E-mail</span>
+                <p className="mt-1 text-sm font-bold text-slate-800">{usuario?.email || '—'}</p>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="usr-nascimento">Data de Nascimento</label>
-                <input
-                  id="usr-nascimento"
-                  type="date"
-                  value={perfil.dataNascimento}
-                  onChange={(e) => setPerfil({ ...perfil, dataNascimento: e.target.value })}
-                />
+              <div className="rounded-lg bg-slate-50 p-3.5">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-slate-400">Nível de Acesso</span>
+                <p className="mt-1">
+                  <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 uppercase">
+                    {usuario?.perfil || 'técnico'}
+                  </span>
+                </p>
               </div>
+            </div>
 
-              <hr style={{ margin: '1.5rem 0', borderColor: '#e2e8f0' }} />
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              onClick={() => setExpandirDados((v) => !v)}
+            >
+              {expandirDados ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+              {expandirDados ? 'Ocultar Edição de Perfil' : 'Alterar Meus Dados ou Senha'}
+            </button>
 
-              <div className="form-group">
-                <label htmlFor="usr-senha-atual">Senha Atual (apenas para trocar de senha)</label>
-                <input
-                  id="usr-senha-atual"
-                  type="password"
-                  placeholder="Digite para confirmar alteração"
-                  value={senhas.senhaAtual}
-                  onChange={(e) => setSenhas({ ...senhas, senhaAtual: e.target.value })}
-                />
-              </div>
+            {expandirDados && (
+              <form onSubmit={salvarConta} className="mt-6 border-t border-slate-100 pt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nome Completo</label>
+                  <input
+                    type="text"
+                    value={perfil.nome}
+                    onChange={(e) => setPerfil({ ...perfil, nome: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
 
-              <div className="form-group">
-                <label htmlFor="usr-nova-senha">Nova Senha</label>
-                <input
-                  id="usr-nova-senha"
-                  type="password"
-                  placeholder="Mínimo 6 caracteres"
-                  value={senhas.novaSenha}
-                  onChange={(e) => setSenhas({ ...senhas, novaSenha: e.target.value })}
-                />
-              </div>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">E-mail</label>
+                  <input
+                    type="email"
+                    value={perfil.email}
+                    onChange={(e) => setPerfil({ ...perfil, email: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
 
-              <div style={{ marginTop: '20px' }}>
-                <button type="submit" className="btn btn-primary" disabled={salvando}>
-                  <Save size={16} />
-                  {salvando ? 'Salvando...' : 'Atualizar Meus Dados'}
-                </button>
-              </div>
-            </form>
-          )}
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Senha Atual</label>
+                  <input
+                    type="password"
+                    placeholder="Obrigatória para alterar senha"
+                    value={senhas.senhaAtual}
+                    onChange={(e) => setSenhas({ ...senhas, senhaAtual: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nova Senha</label>
+                  <input
+                    type="password"
+                    placeholder="Mínimo 6 caracteres"
+                    value={senhas.novaSenha}
+                    onChange={(e) => setSenhas({ ...senhas, novaSenha: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={salvando}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
+                  >
+                    <Save size={16} /> {salvando ? 'Salvando...' : 'Salvar Alterações'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </article>
 
+        {/* Bloco Admin: Cadastro de novos usuários */}
         {ehAdmin && (
-          <article className="card-painel">
-            <div 
-              className="painel-cabecalho-simples" 
-              onClick={() => setExpandirCadastro(!expandirCadastro)}
-              style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', userSelect: 'none' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <h3 style={{ margin: 0 }}>Cadastrar Novo Usuário</h3>
-                <span className="contagem-badge">Apenas Administradores</span>
-              </div>
+          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+              <h3 className="text-base font-semibold text-slate-900">Cadastrar Novo Usuário</h3>
               <button
                 type="button"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  color: '#2563eb',
-                  fontWeight: 600,
-                  fontSize: '0.85rem'
-                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 transition"
+                onClick={() => setExpandirCadastro((v) => !v)}
               >
-                {expandirCadastro ? (
-                  <>
-                    Recolher <ChevronUp size={18} />
-                  </>
-                ) : (
-                  <>
-                    Expandir <ChevronDown size={18} />
-                  </>
-                )}
+                {expandirCadastro ? <ChevronUp size={16} /> : <PlusCircle size={16} />}
+                {expandirCadastro ? 'Ocultar' : 'Novo Usuário'}
               </button>
             </div>
 
             {expandirCadastro && (
-              <form onSubmit={cadastrarUsuario} className="form-usuario" style={{ marginTop: '1.25rem' }}>
-                <div className="form-group">
-                  <label htmlFor="novo-nome">Nome</label>
+              <form onSubmit={cadastrarUsuario} className="p-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Nome Completo</label>
                   <input
-                    id="novo-nome"
                     type="text"
                     value={novaConta.nome}
                     onChange={(e) => setNovaConta({ ...novaConta, nome: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
                     required
                   />
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="novo-email">E-mail</label>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">E-mail</label>
                   <input
-                    id="novo-email"
                     type="email"
                     value={novaConta.email}
                     onChange={(e) => setNovaConta({ ...novaConta, email: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
                     required
                   />
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="novo-nasc">Data de Nascimento</label>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Senha Provisória</label>
                   <input
-                    id="novo-nasc"
-                    type="date"
-                    value={novaConta.dataNascimento}
-                    onChange={(e) => setNovaConta({ ...novaConta, dataNascimento: e.target.value })}
+                    type="password"
+                    value={novaConta.senha}
+                    onChange={(e) => setNovaConta({ ...novaConta, senha: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
                     required
                   />
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="novo-perfil">Perfil de Acesso</label>
+                <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Perfil</label>
                   <select
-                    id="novo-perfil"
                     value={novaConta.perfil}
                     onChange={(e) => setNovaConta({ ...novaConta, perfil: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
                   >
                     <option value="tecnico">Técnico</option>
-                    <option value="supervisor">Supervisor</option>
+                    <option value="gestor">Gestor</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </div>
 
-                <div className="form-group">
-                  <label htmlFor="novo-senha">Senha Provisória</label>
-                  <input
-                    id="novo-senha"
-                    type="password"
-                    value={novaConta.senha}
-                    onChange={(e) => setNovaConta({ ...novaConta, senha: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div style={{ marginTop: '20px' }}>
-                  <button type="submit" className="btn btn-primary" disabled={salvando}>
-                    <PlusCircle size={16} />
-                    Cadastrar Usuário
+                <div className="sm:col-span-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={salvando}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50 transition"
+                  >
+                    <PlusCircle size={16} /> Cadastrar Usuário
                   </button>
                 </div>
               </form>
             )}
           </article>
         )}
-        {ehAdmin && (
-          <article className="card-painel">
-            <div className="painel-cabecalho-simples" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <h3 style={{ margin: 0 }}>Usuários Cadastrados</h3>
-                <span className="contagem-badge">{usuarios.length} usuários</span>
-              </div>
 
-              {/* Seletor de registros por página */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#64748b' }}>
-                <label htmlFor="itens-por-pagina">Exibir:</label>
-                <select
-                  id="itens-por-pagina"
-                  value={itensPorPagina}
-                  onChange={(e) => {
-                    setItensPorPagina(Number(e.target.value));
-                    setPaginaAtual(1);
-                  }}
-                  style={{
-                    padding: '0.3rem 0.5rem',
-                    borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '0.85rem',
-                    backgroundColor: '#ffffff',
-                    color: '#1e293b',
-                    outline: 'none',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <option value={5}>5 por página</option>
-                  <option value={10}>10 por página</option>
-                  <option value={20}>20 por página</option>
-                  <option value={50}>50 por página</option>
-                </select>
-              </div>
+        {/* Tabela de Usuários Cadastrados */}
+        {ehAdmin && (
+          <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
+              <h3 className="text-base font-semibold text-slate-900">Usuários Cadastrados</h3>
             </div>
 
-            <div className="tabela-responsiva">
-              <table className="tabela-dados">
-                <thead>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-600">
+                <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th>Nome</th>
-                    <th>E-mail</th>
-                    <th>Perfil</th>
-                    <th>Status</th>
-                    <th>Ações</th>
+                    <th className="px-6 py-3">Nome</th>
+                    <th className="px-6 py-3">E-mail</th>
+                    <th className="px-6 py-3">Perfil</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3 text-right">Ação</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {(() => {
-                    const totalPaginas = Math.ceil(usuarios.length / itensPorPagina) || 1;
                     const inicio = (paginaAtual - 1) * itensPorPagina;
-                    const listaPaginada = usuarios.slice(inicio, inicio + itensPorPagina);
+                    const paginados = usuarios.slice(inicio, inicio + itensPorPagina);
 
-                    if (listaPaginada.length === 0) {
+                    if (paginados.length === 0) {
                       return (
                         <tr>
-                          <td colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: '1.5rem' }}>
+                          <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-400">
                             Nenhum usuário cadastrado.
                           </td>
                         </tr>
                       );
                     }
 
-                    return listaPaginada.map((u) => {
+                    return paginados.map((u) => {
                       const uid = u.id || u._id;
                       return (
-                        <tr key={uid}>
-                          <td><strong>{u.nome}</strong></td>
-                          <td>{u.email}</td>
-                          <td>
-                            <span className="badge-perfil">{u.perfil}</span>
+                        <tr key={uid} className="hover:bg-slate-50/60 transition">
+                          <td className="px-6 py-3.5 font-medium text-slate-800">{u.nome}</td>
+                          <td className="px-6 py-3.5 text-slate-600">{u.email}</td>
+                          <td className="px-6 py-3.5">
+                            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 capitalize">
+                              {u.perfil}
+                            </span>
                           </td>
-                          <td>
-                            <span className={`status ${u.ativo ? 'status-agendada' : 'status-inativo'}`}>
+                          <td className="px-6 py-3.5">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
+                              u.ativo
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-600 border-slate-200'
+                            }`}>
                               {u.ativo ? 'Ativo' : 'Inativo'}
                             </span>
                           </td>
-                          <td>
+                          <td className="px-6 py-3.5 text-right">
                             <button
-                              className="btn-icone btn-toggle"
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                               title="Alternar Ativo/Inativo"
                               onClick={() => alternarStatus(u)}
                             >
@@ -469,51 +412,30 @@ function Usuarios() {
               </table>
             </div>
 
-            {/* Controles de Paginação */}
+            {/* Paginação */}
             {(() => {
               const totalPaginas = Math.ceil(usuarios.length / itensPorPagina) || 1;
               const inicioIndex = usuarios.length === 0 ? 0 : (paginaAtual - 1) * itensPorPagina + 1;
               const fimIndex = Math.min(paginaAtual * itensPorPagina, usuarios.length);
 
               return (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingTop: '1rem',
-                  marginTop: '0.5rem',
-                  borderTop: '1px solid #f1f5f9',
-                  flexWrap: 'wrap',
-                  gap: '0.75rem',
-                  fontSize: '0.85rem',
-                  color: '#64748b'
-                }}>
+                <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 gap-3">
                   <div>
                     Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{usuarios.length}</strong> usuários
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setPaginaAtual((p) => Math.max(p - 1, 1))}
                       disabled={paginaAtual === 1}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0.35rem 0.6rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: paginaAtual === 1 ? '#f8fafc' : '#ffffff',
-                        color: paginaAtual === 1 ? '#cbd5e1' : '#334155',
-                        cursor: paginaAtual === 1 ? 'not-allowed' : 'pointer'
-                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
                       title="Página anterior"
                     >
                       <ChevronLeft size={16} />
                     </button>
 
-                    <span style={{ padding: '0 0.5rem', fontWeight: 600, color: '#334155' }}>
+                    <span className="px-2 font-medium text-slate-700">
                       {paginaAtual} de {totalPaginas}
                     </span>
 
@@ -521,17 +443,7 @@ function Usuarios() {
                       type="button"
                       onClick={() => setPaginaAtual((p) => Math.min(p + 1, totalPaginas))}
                       disabled={paginaAtual >= totalPaginas}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0.35rem 0.6rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: paginaAtual >= totalPaginas ? '#f8fafc' : '#ffffff',
-                        color: paginaAtual >= totalPaginas ? '#cbd5e1' : '#334155',
-                        cursor: paginaAtual >= totalPaginas ? 'not-allowed' : 'pointer'
-                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
                       title="Próxima página"
                     >
                       <ChevronRight size={16} />

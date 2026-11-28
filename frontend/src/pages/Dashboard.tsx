@@ -3,10 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { apiRequest } from '../services/api';
-import '../styles/dashboard.css';
+import { Wrench, ClipboardList, CheckCircle2, AlertOctagon, Info } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
-  // Dados recebidos via props de rota através do Outlet Context do Layout
   const layoutData = useOutletContext<{ totalEq?: number; osAbertas?: number; user?: any }>();
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
   const [ordens, setOrdens] = useState<any[]>([]);
@@ -42,7 +41,6 @@ const Dashboard: React.FC = () => {
     carregarDados();
   }, []);
 
-  // Helper para resolver o nome do equipamento de forma amigável
   const getNomeEquipamento = (os: any) => {
     if (os.nomeEquipamento) return os.nomeEquipamento;
     const eq = equipamentos.find(e => e._id === os.equipamento || e.codigo === os.codigoEquipamento);
@@ -63,103 +61,146 @@ const Dashboard: React.FC = () => {
     day: 'numeric',
   });
 
+  const getCriticidadeBadge = (criticidade: string) => {
+    const val = String(criticidade || 'baixa').toLowerCase();
+    if (val.includes('crit')) {
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+    if (val.includes('alt')) {
+      return 'bg-amber-50 text-amber-700 border-amber-200';
+    }
+    if (val.includes('med')) {
+      return 'bg-blue-50 text-blue-700 border-blue-200';
+    }
+    return 'bg-slate-100 text-slate-700 border-slate-200';
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (status === 'Operacional' || status === 'Concluída') {
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    }
+    if (status === 'Em Aberto' || status === 'Pendente') {
+      return 'bg-amber-50 text-amber-700 border-amber-200';
+    }
+    if (status === 'Em Andamento') {
+      return 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+    return 'bg-rose-50 text-rose-700 border-rose-200';
+  };
+
   return (
-    <div className="page-content">
-      <div className="main-header">
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2>Dashboard</h2>
-          <p>Visão geral do sistema de manutenção — {hoje}</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h2>
+          <p className="text-sm capitalize text-slate-500">Visão geral do sistema de manutenção — {hoje}</p>
         </div>
       </div>
 
       {carregando ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
+        <div className="flex items-center justify-center p-12 text-sm text-slate-500">
           Carregando indicadores da API...
         </div>
       ) : (
         <>
           {/* Grid de Indicadores */}
-          <section className="indicadores-grid" aria-label="Indicadores do dashboard">
-            <article className="indicador-card">
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores do dashboard">
+            {/* Card 1 */}
+            <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div>
-                <p className="indicador-label">Total Equipamentos</p>
-                <p className="indicador-valor">{totalEq}</p>
-                <span className="indicador-descricao">Ativos no sistema</span>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Ativos</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900">{totalEq}</p>
+                <span className="text-xs text-slate-400">Ativos cadastrados</span>
               </div>
-              <span className="indicador-icone eq" aria-hidden="true">EQ</span>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <Wrench size={22} />
+              </div>
             </article>
 
-            <article className="indicador-card">
+            {/* Card 2 */}
+            <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div>
-                <p className="indicador-label">OS Abertas</p>
-                <p className="indicador-valor">{osAbertas}</p>
-                <span className="indicador-descricao">Requerem atenção</span>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">OS Abertas</p>
+                <p className="mt-1 text-2xl font-bold text-amber-600">{osAbertas}</p>
+                <span className="text-xs text-slate-400">Requerem atenção</span>
               </div>
-              <span className="indicador-icone os" aria-hidden="true">OS</span>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <ClipboardList size={22} />
+              </div>
             </article>
 
-            <article className="indicador-card">
+            {/* Card 3 */}
+            <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div>
-                <p className="indicador-label">Em Operação</p>
-                <p className="indicador-valor" style={{ color: '#16a34a' }}>{emOperacao}</p>
-                <span className="indicador-descricao">Equipamentos operacionais</span>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Em Operação</p>
+                <p className="mt-1 text-2xl font-bold text-emerald-600">{emOperacao}</p>
+                <span className="text-xs text-slate-400">Disponibilidade total</span>
               </div>
-              <span className="indicador-icone pv" aria-hidden="true">OP</span>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <CheckCircle2 size={22} />
+              </div>
             </article>
 
-            <article className="indicador-card">
+            {/* Card 4 */}
+            <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
               <div>
-                <p className="indicador-label">Em Manutenção</p>
-                <p className="indicador-valor" style={{ color: '#dc2626' }}>{emManutencao}</p>
-                <span className="indicador-descricao">Aguardando retorno</span>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Em Manutenção</p>
+                <p className="mt-1 text-2xl font-bold text-rose-600">{emManutencao}</p>
+                <span className="text-xs text-slate-400">Aguardando retorno</span>
               </div>
-              <span className="indicador-icone mt" aria-hidden="true">MT</span>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                <AlertOctagon size={22} />
+              </div>
             </article>
           </section>
 
-          {/* Layout em 2 colunas */}
-          <section className="dashboard-grid-layout">
-            <div>
-              <article className="card-painel">
-                <div className="painel-cabecalho">
+          {/* Grid de 2 colunas: Tabela OS Recentes + Sidebar Equipamentos */}
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="space-y-6 lg:col-span-2">
+              <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-4">
                   <div>
-                    <h3>Ordens de Serviço Recentes</h3>
-                    <p>Últimas movimentações do sistema</p>
+                    <h3 className="text-base font-semibold text-slate-900">Ordens de Serviço Recentes</h3>
+                    <p className="text-xs text-slate-500">Últimas movimentações do sistema</p>
                   </div>
-                  <Link className="link-acao" to="/ordens">Ver todas</Link>
+                  <Link className="text-xs font-semibold text-blue-600 hover:text-blue-700" to="/ordens">
+                    Ver todas &rarr;
+                  </Link>
                 </div>
-                <div className="tabela-responsiva">
-                  <table className="tabela-dados">
-                    <thead>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm text-slate-600">
+                    <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th>Nº OS</th>
-                        <th>Equipamento</th>
-                        <th>Tipo</th>
-                        <th>Prioridade</th>
-                        <th>Status</th>
+                        <th className="px-6 py-3">Nº OS</th>
+                        <th className="px-6 py-3">Equipamento</th>
+                        <th className="px-6 py-3">Tipo</th>
+                        <th className="px-6 py-3">Prioridade</th>
+                        <th className="px-6 py-3">Status</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-slate-100">
                       {ordens.slice(0, 5).map((os) => {
                         const numOS = os.numero || String(os.id || os._id || '0').slice(-4);
                         return (
-                          <tr key={os._id || os.id}>
-                            <td data-label="Nº OS">
-                              <Link to="/ordens" className="link-acao">
+                          <tr key={os._id || os.id} className="hover:bg-slate-50/60 transition">
+                            <td className="px-6 py-3.5 font-medium text-blue-600">
+                              <Link to={`/ordens/${os._id || os.id}`} className="hover:underline">
                                 #{numOS}
                               </Link>
                             </td>
-                            <td data-label="Equipamento">
-                              <strong>{getNomeEquipamento(os)}</strong>
+                            <td className="px-6 py-3.5 font-medium text-slate-800">
+                              {getNomeEquipamento(os)}
                             </td>
-                            <td data-label="Tipo">{os.tipo || 'Corretiva'}</td>
-                            <td data-label="Prioridade">
-                              <span className={`badge-criticidade ${String(os.prioridade || 'Baixa').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`}>
+                            <td className="px-6 py-3.5 text-slate-600">{os.tipo || 'Corretiva'}</td>
+                            <td className="px-6 py-3.5">
+                              <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getCriticidadeBadge(os.prioridade)}`}>
                                 {os.prioridade || 'Normal'}
                               </span>
                             </td>
-                            <td data-label="Status">
-                              <span className={`status status-${os.status === 'Em Aberto' ? 'pendente' : os.status === 'Em Andamento' ? 'andamento' : 'agendada'}`}>
+                            <td className="px-6 py-3.5">
+                              <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadge(os.status)}`}>
                                 {os.status}
                               </span>
                             </td>
@@ -168,7 +209,7 @@ const Dashboard: React.FC = () => {
                       })}
                       {ordens.length === 0 && (
                         <tr>
-                          <td data-empty-state colSpan={5} style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
+                          <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-400">
                             Nenhuma ordem de serviço cadastrada.
                           </td>
                         </tr>
@@ -178,44 +219,49 @@ const Dashboard: React.FC = () => {
                 </div>
               </article>
 
-              <article className="card-painel painel-alerta" role="note" style={{ marginTop: '1.5rem' }}>
-                <div className="alerta-icone" aria-hidden="true">!</div>
+              {/* Box de alerta */}
+              <article className="flex items-start gap-3.5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-amber-900 shadow-xs">
+                <Info size={20} className="mt-0.5 shrink-0 text-amber-600" />
                 <div>
-                  <h3>Atenção à manutenção preventiva</h3>
-                  <p>
-                    A realização das inspeções e rotinas preventivas ajuda a reduzir
-                    paradas não planejadas e aumenta a disponibilidade dos equipamentos.
+                  <h3 className="text-sm font-semibold text-amber-900">Atenção à manutenção preventiva</h3>
+                  <p className="mt-0.5 text-xs text-amber-800/90 leading-relaxed">
+                    A realização regular das rotinas preventivas reduz paradas inesperadas e garante maior durabilidade aos ativos do parque industrial.
                   </p>
                 </div>
               </article>
             </div>
 
-            <aside className="dashboard-coluna-lateral">
-              <article className="card-painel">
-                <div className="painel-cabecalho">
+            {/* Coluna Lateral: Equipamentos Recentes */}
+            <aside>
+              <article className="rounded-xl border border-slate-200 bg-white shadow-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-6 py-4">
                   <div>
-                    <h3>Equipamentos Recentes</h3>
-                    <p>Últimos ativos cadastrados</p>
+                    <h3 className="text-base font-semibold text-slate-900">Equipamentos</h3>
+                    <p className="text-xs text-slate-500">Últimos ativos cadastrados</p>
                   </div>
-                  <Link className="link-acao" to="/equipamentos">Ver todos</Link>
+                  <Link className="text-xs font-semibold text-blue-600 hover:text-blue-700" to="/equipamentos">
+                    Ver todos &rarr;
+                  </Link>
                 </div>
-                <ul className="lista-atividades">
+
+                <ul className="divide-y divide-slate-100 p-2">
                   {equipamentos.slice(0, 6).map((eq) => (
-                    <li key={eq.id || eq._id}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
-                          <strong>{eq.nome}</strong>
-                          <br />
-                          <span>{eq.codigo} — {eq.setor}</span>
+                    <li key={eq.id || eq._id} className="p-3 hover:bg-slate-50/70 rounded-lg transition">
+                      <div className="flex items-center justify-between">
+                        <div className="min-w-0 pr-2">
+                          <Link to={`/equipamentos/${eq._id || eq.id}`} className="truncate block font-medium text-slate-800 hover:text-blue-600">
+                            {eq.nome}
+                          </Link>
+                          <span className="text-xs text-slate-500">{eq.codigo} — {eq.setor}</span>
                         </div>
-                        <span className={`status ${eq.status === 'Operacional' ? 'status-agendada' : 'status-pendente'}`}>
+                        <span className={`shrink-0 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadge(eq.status)}`}>
                           {eq.status}
                         </span>
                       </div>
                     </li>
                   ))}
                   {equipamentos.length === 0 && (
-                    <li style={{ color: '#94a3b8', textAlign: 'center' }}>
+                    <li className="p-6 text-center text-xs text-slate-400">
                       Nenhum equipamento cadastrado.
                     </li>
                   )}

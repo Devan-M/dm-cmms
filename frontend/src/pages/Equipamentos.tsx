@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, Search, Trash2, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PlusCircle, Search, Trash2, RefreshCw, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { toast } from 'react-toastify';
-import '../styles/equipamentos.css';
 
 export interface Equipamento {
   id?: string | number;
@@ -22,16 +21,16 @@ const Equipamentos: React.FC = () => {
   const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
 
-  // Estados dos filtros
+  // Filtros
   const [busca, setBusca] = useState('');
   const [filtroSetor, setFiltroSetor] = useState('Todos');
   const [filtroStatus, setFiltroStatus] = useState('Todos');
 
-  // Estados de paginação
+  // Paginação
   const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina, setItensPorPagina] = useState(5);
+  const [itensPorPagina] = useState(6);
 
-  // Estados do formulário de novo equipamento
+  // Form
   const [showForm, setShowForm] = useState(false);
   const [nome, setNome] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -127,217 +126,248 @@ const Equipamentos: React.FC = () => {
     return atendeBusca && atendeSetor && atendeStatus;
   });
 
+  const getCriticidadeBadge = (crit: string) => {
+    const val = String(crit || 'baixa').toLowerCase();
+    if (val.includes('crit')) return 'bg-rose-50 text-rose-700 border-rose-200';
+    if (val.includes('alt')) return 'bg-amber-50 text-amber-700 border-amber-200';
+    if (val.includes('med')) return 'bg-blue-50 text-blue-700 border-blue-200';
+    return 'bg-slate-100 text-slate-700 border-slate-200';
+  };
+
+  const getStatusBadge = (st: string) => {
+    if (st === 'Operacional') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (st === 'Em Manutenção') return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-rose-50 text-rose-700 border-rose-200';
+  };
+
   return (
-    <div className="page-content">
-      <div className="main-header">
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2>Equipamentos</h2>
-          <p>Gerenciamento do inventário de ativos industriais</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Equipamentos</h2>
+          <p className="text-sm text-slate-500">Gerenciamento do inventário de ativos industriais</p>
         </div>
         <button
-          className="btn btn-primary"
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
           onClick={() => setShowForm((v) => !v)}
         >
-          <PlusCircle size={16} />
+          {showForm ? <X size={16} /> : <PlusCircle size={16} />}
           {showForm ? 'Cancelar' : 'Novo Equipamento'}
         </button>
       </div>
 
       {/* Formulário de Cadastro */}
       {showForm && (
-        <article className="card-painel form-painel">
-          <h3 className="form-painel-titulo">Cadastrar Novo Ativo</h3>
-          <form className="form-grid-2col" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="eq-nome">Nome do Ativo / Equipamento</label>
+        <article className="rounded-xl border border-blue-100 bg-blue-50/30 p-6 shadow-xs">
+          <h3 className="mb-4 text-base font-semibold text-slate-900">Cadastrar Novo Ativo</h3>
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label htmlFor="eq-nome" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Nome do Ativo
+              </label>
               <input
                 id="eq-nome"
                 type="text"
                 placeholder="Ex: Torno CNC Mazak"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                required
               />
             </div>
-            <div className="form-group">
-              <label htmlFor="eq-codigo">Código / Tag</label>
+
+            <div className="space-y-1">
+              <label htmlFor="eq-codigo" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Código / Tag
+              </label>
               <input
                 id="eq-codigo"
                 type="text"
                 placeholder="Ex: TNC-001"
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                required
               />
             </div>
-            <div className="form-group">
-              <label htmlFor="eq-setor">Setor</label>
-              <select id="eq-setor" value={setor} onChange={(e) => setSetor(e.target.value)}>
+
+            <div className="space-y-1">
+              <label htmlFor="eq-setor" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Setor
+              </label>
+              <select
+                id="eq-setor"
+                value={setor}
+                onChange={(e) => setSetor(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+              >
                 <option>Usinagem</option>
                 <option>Soldagem</option>
                 <option>Pintura</option>
                 <option>Montagem</option>
                 <option>Utilidades</option>
-                <option>Estamparia</option>
-                <option>Logística</option>
               </select>
             </div>
-            <div className="form-group">
-              <label htmlFor="eq-criticidade">Criticidade</label>
-              <select id="eq-criticidade" value={criticidade} onChange={(e) => setCriticidade(e.target.value)}>
+
+            <div className="space-y-1">
+              <label htmlFor="eq-criticidade" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Criticidade
+              </label>
+              <select
+                id="eq-criticidade"
+                value={criticidade}
+                onChange={(e) => setCriticidade(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+              >
                 <option>Baixa</option>
                 <option>Média</option>
                 <option>Alta</option>
                 <option>Crítica</option>
               </select>
             </div>
-            <div className="form-group form-col-span">
-              <button type="submit" className="btn btn-primary">
+
+            <div className="sm:col-span-2 pt-2">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
+              >
                 <PlusCircle size={16} />
-                Cadastrar Equipamento
+                Salvar Ativo
               </button>
             </div>
           </form>
         </article>
       )}
 
-      {/* Barra de Filtros */}
-      <div className="filtros-bar">
-        <div className="search-wrapper">
-          <Search size={15} className="search-icon-inner" />
-          <input
-            type="text"
-            className="input-search"
-            placeholder="Pesquisar por nome ou código..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-        </div>
-        <select className="select-filter" value={filtroSetor} onChange={(e) => setFiltroSetor(e.target.value)}>
-          <option value="Todos">Todos os setores</option>
-          <option>Usinagem</option>
-          <option>Soldagem</option>
-          <option>Pintura</option>
-          <option>Montagem</option>
-          <option>Utilidades</option>
-          <option>Estamparia</option>
-          <option>Logística</option>
-        </select>
-        <select className="select-filter" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)}>
-          <option value="Todos">Todos os status</option>
-          <option>Operacional</option>
-          <option>Em Manutenção</option>
-          <option>Inativo</option>
-        </select>
-      </div>
-
-      {/* Tabela de Dados */}
-      <article className="card-painel">
-        <div className="painel-cabecalho-simples" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <h3 style={{ margin: 0 }}>Inventário de Ativos</h3>
-            <span className="contagem-badge">{filtrados.length} equipamentos</span>
-          </div>
-
-          {/* Seletor de registros por página */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#64748b' }}>
-            <label htmlFor="itens-por-pagina-equip">Exibir:</label>
-            <select
-              id="itens-por-pagina-equip"
-              value={itensPorPagina}
+      {/* Painel Principal com Tabela e Filtros */}
+      <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        {/* Barra de Filtros */}
+        <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/50 p-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Pesquisar por ativo ou código..."
+              value={busca}
               onChange={(e) => {
-                setItensPorPagina(Number(e.target.value));
+                setBusca(e.target.value);
                 setPaginaAtual(1);
               }}
-              style={{
-                padding: '0.3rem 0.5rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                backgroundColor: '#ffffff',
-                color: '#1e293b',
-                outline: 'none',
-                cursor: 'pointer'
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <select
+              value={filtroSetor}
+              onChange={(e) => {
+                setFiltroSetor(e.target.value);
+                setPaginaAtual(1);
               }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
             >
-              <option value={5}>5 por página</option>
-              <option value={10}>10 por página</option>
-              <option value={20}>20 por página</option>
-              <option value={50}>50 por página</option>
+              <option value="Todos">Todos os setores</option>
+              <option value="Usinagem">Usinagem</option>
+              <option value="Soldagem">Soldagem</option>
+              <option value="Pintura">Pintura</option>
+              <option value="Montagem">Montagem</option>
+              <option value="Utilidades">Utilidades</option>
+            </select>
+
+            <select
+              value={filtroStatus}
+              onChange={(e) => {
+                setFiltroStatus(e.target.value);
+                setPaginaAtual(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+            >
+              <option value="Todos">Todos os status</option>
+              <option value="Operacional">Operacional</option>
+              <option value="Em Manutenção">Em Manutenção</option>
             </select>
           </div>
         </div>
 
+        {/* Tabela de Equipamentos */}
         {carregando ? (
-          <div style={{ textAlign: 'center', color: '#94a3b8', padding: '2rem' }}>
-            Carregando inventário da API...
-          </div>
-        ) : filtrados.length === 0 ? (
-          <div className="empty-state">
-            Nenhum equipamento encontrado com os filtros aplicados.
+          <div className="p-12 text-center text-sm text-slate-500">
+            Carregando equipamentos da API...
           </div>
         ) : (
           <>
-            <div className="tabela-responsiva">
-              <table className="tabela-dados">
-                <thead>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-600">
+                <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th>Código</th>
-                    <th>Nome</th>
-                    <th>Setor</th>
-                    <th>Criticidade</th>
-                    <th>Status</th>
-                    <th>Cadastro</th>
-                    <th>Ações</th>
+                    <th className="px-6 py-3">Código</th>
+                    <th className="px-6 py-3">Ativo</th>
+                    <th className="px-6 py-3">Setor</th>
+                    <th className="px-6 py-3">Criticidade</th>
+                    <th className="px-6 py-3">Status</th>
+                    <th className="px-6 py-3">Cadastro</th>
+                    <th className="px-6 py-3 text-right">Ações</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {(() => {
                     const inicio = (paginaAtual - 1) * itensPorPagina;
                     const paginados = filtrados.slice(inicio, inicio + itensPorPagina);
 
+                    if (paginados.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={7} className="px-6 py-8 text-center text-sm text-slate-400">
+                            Nenhum equipamento encontrado.
+                          </td>
+                        </tr>
+                      );
+                    }
+
                     return paginados.map((eq) => {
                       const itemId = eq._id || eq.id;
                       return (
-                        <tr key={itemId}>
-                          <td data-label="Código">
-                            <Link
-                              to={`/equipamentos/${itemId}`}
-                              state={{ equipamento: eq }}
-                              className="link-acao"
-                              style={{ fontWeight: 600 }}
-                            >
+                        <tr key={itemId} className="hover:bg-slate-50/60 transition">
+                          <td className="px-6 py-3.5 font-mono text-xs font-semibold text-blue-600">
+                            <Link to={`/equipamentos/${itemId}`} state={{ equipamento: eq }} className="hover:underline">
                               {eq.codigo}
                             </Link>
                           </td>
-                          <td data-label="Nome"><strong>{eq.nome}</strong></td>
-                          <td data-label="Setor">{eq.setor}</td>
-                          <td data-label="Criticidade">
-                            <span className={`badge-criticidade ${String(eq.criticidade || 'media').toLowerCase().replace('é', 'e')}`}>
+                          <td className="px-6 py-3.5 font-medium text-slate-800">
+                            <Link to={`/equipamentos/${itemId}`} state={{ equipamento: eq }} className="hover:text-blue-600">
+                              {eq.nome}
+                            </Link>
+                          </td>
+                          <td className="px-6 py-3.5 text-slate-600">{eq.setor}</td>
+                          <td className="px-6 py-3.5">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getCriticidadeBadge(eq.criticidade)}`}>
                               {eq.criticidade}
                             </span>
                           </td>
-                          <td data-label="Status">
-                            <span className={`status ${eq.status === 'Operacional' ? 'status-agendada' : eq.status === 'Em Manutenção' ? 'status-pendente' : 'status-inativo'}`}>
+                          <td className="px-6 py-3.5">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadge(eq.status)}`}>
                               {eq.status}
                             </span>
                           </td>
-                          <td data-label="Cadastro" style={{ color: '#64748b' }}>
+                          <td className="px-6 py-3.5 text-xs text-slate-400">
                             {eq.dataCadastro || '—'}
                           </td>
-                          <td data-label="Ações">
-                            <div className="acoes-celula">
+                          <td className="px-6 py-3.5 text-right">
+                            <div className="flex items-center justify-end gap-1">
                               <button
-                                className="btn-icone btn-toggle"
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                                 title="Alternar status Operacional / Em Manutenção"
                                 onClick={() => handleToggleStatus(itemId)}
                               >
-                                <RefreshCw size={14} />
+                                <RefreshCw size={15} />
                               </button>
                               <button
-                                className="btn-icone btn-danger"
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
                                 title="Excluir equipamento"
                                 onClick={() => handleDeleteEquipamento(itemId)}
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={15} />
                               </button>
                             </div>
                           </td>
@@ -349,51 +379,30 @@ const Equipamentos: React.FC = () => {
               </table>
             </div>
 
-            {/* Controles de Paginação */}
+            {/* Paginação */}
             {(() => {
               const totalPaginas = Math.ceil(filtrados.length / itensPorPagina) || 1;
               const inicioIndex = filtrados.length === 0 ? 0 : (paginaAtual - 1) * itensPorPagina + 1;
               const fimIndex = Math.min(paginaAtual * itensPorPagina, filtrados.length);
 
               return (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingTop: '1rem',
-                  marginTop: '0.5rem',
-                  borderTop: '1px solid #f1f5f9',
-                  flexWrap: 'wrap',
-                  gap: '0.75rem',
-                  fontSize: '0.85rem',
-                  color: '#64748b'
-                }}>
+                <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 gap-3">
                   <div>
                     Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{filtrados.length}</strong> equipamentos
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setPaginaAtual((p) => Math.max(p - 1, 1))}
                       disabled={paginaAtual === 1}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0.35rem 0.6rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: paginaAtual === 1 ? '#f8fafc' : '#ffffff',
-                        color: paginaAtual === 1 ? '#cbd5e1' : '#334155',
-                        cursor: paginaAtual === 1 ? 'not-allowed' : 'pointer'
-                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
                       title="Página anterior"
                     >
                       <ChevronLeft size={16} />
                     </button>
 
-                    <span style={{ padding: '0 0.5rem', fontWeight: 600, color: '#334155' }}>
+                    <span className="px-2 font-medium text-slate-700">
                       {paginaAtual} de {totalPaginas}
                     </span>
 
@@ -401,17 +410,7 @@ const Equipamentos: React.FC = () => {
                       type="button"
                       onClick={() => setPaginaAtual((p) => Math.min(p + 1, totalPaginas))}
                       disabled={paginaAtual >= totalPaginas}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0.35rem 0.6rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: paginaAtual >= totalPaginas ? '#f8fafc' : '#ffffff',
-                        color: paginaAtual >= totalPaginas ? '#cbd5e1' : '#334155',
-                        cursor: paginaAtual >= totalPaginas ? 'not-allowed' : 'pointer'
-                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 transition"
                       title="Próxima página"
                     >
                       <ChevronRight size={16} />

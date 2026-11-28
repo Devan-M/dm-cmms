@@ -24,16 +24,15 @@ import NotFound from './pages/NotFound';
 
 /**
  * Componente de Rota Protegida (Rotas Privadas)
- * Utiliza o useContext através de useAuth para validar a sessão
  */
 function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
-      <div className="page-loading-overlay" role="status" aria-live="polite">
-        <span className="spinner" aria-hidden="true" />
-        <span className="visually-hidden">Carregando autenticação...</span>
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-xs text-white" role="status" aria-live="polite">
+        <div className="h-9 w-9 animate-spin rounded-full border-3 border-slate-300 border-t-blue-500" aria-hidden="true" />
+        <span className="sr-only">Carregando autenticação...</span>
       </div>
     );
   }
@@ -57,9 +56,9 @@ function PageLoadingOverlay() {
   if (readyPath === location.pathname) return null;
 
   return (
-    <div className="page-loading-overlay" role="status" aria-live="polite">
-      <span className="spinner" aria-hidden="true" />
-      <span className="visually-hidden">Carregando página</span>
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/40 backdrop-blur-xs text-white" role="status" aria-live="polite">
+      <div className="h-8 w-8 animate-spin rounded-full border-3 border-slate-300 border-t-blue-500" aria-hidden="true" />
+      <span className="sr-only">Carregando página</span>
     </div>
   );
 }
@@ -68,13 +67,13 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-        <ToastContainer />
+        <ToastContainer position="top-right" autoClose={3000} />
         <PageLoadingOverlay />
         <Routes>
           {/* Rota pública de Login */}
           <Route path="/login" element={<Login />} />
 
-          {/* Rotas Privadas (Protegidas por Autenticação) */}
+          {/* Rotas Privadas */}
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<Layout />}>
               <Route index element={<Dashboard />} />

@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
-import '../styles/equipamento-form.css';
 import { PlusCircle } from 'lucide-react';
 
 /**
- * Componente EquipamentoForm
- * Utiliza useState para gerenciar o formulário
- * Comunica com o componente pai através da prop callback onAddEquipamento
+ * Componente EquipamentoForm em Tailwind CSS
  */
 function EquipamentoForm({ onAddEquipamento }) {
   const [nome, setNome] = useState('');
@@ -31,10 +28,8 @@ function EquipamentoForm({ onAddEquipamento }) {
       dataCadastro: new Date().toLocaleDateString('pt-BR')
     };
 
-    // Propriedade recebida via props disparada para o componente pai
     onAddEquipamento(novoEquipamento);
 
-    // Limpa os estados do formulário
     setNome('');
     setCodigo('');
     setSetor('Usinagem');
@@ -42,34 +37,43 @@ function EquipamentoForm({ onAddEquipamento }) {
   };
 
   return (
-    <form className="equipamento-form" onSubmit={handleSubmit}>
-      <div className="form-group">
-        <label htmlFor="nome">Nome do Ativo / Equipamento</label>
+    <form className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs" onSubmit={handleSubmit}>
+      <div className="space-y-1.5">
+        <label htmlFor="nome" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+          Nome do Ativo / Equipamento
+        </label>
         <input
           id="nome"
           type="text"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
           placeholder="Ex: Torno CNC Mazak"
           value={nome}
           onChange={(e) => setNome(e.target.value)}
         />
       </div>
 
-      <div className="form-group">
-        <label htmlFor="codigo">Código / Tag</label>
+      <div className="space-y-1.5">
+        <label htmlFor="codigo" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+          Código / Tag
+        </label>
         <input
           id="codigo"
           type="text"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
           placeholder="Ex: TNC-001"
           value={codigo}
           onChange={(e) => setCodigo(e.target.value)}
         />
       </div>
 
-      <div className="form-row">
-        <div className="form-group">
-          <label htmlFor="setor">Setor</label>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="setor" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Setor
+          </label>
           <select
             id="setor"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
             value={setor}
             onChange={(e) => setSetor(e.target.value)}
           >
@@ -81,10 +85,13 @@ function EquipamentoForm({ onAddEquipamento }) {
           </select>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="criticidade">Criticidade</label>
+        <div className="space-y-1.5">
+          <label htmlFor="criticidade" className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+            Criticidade
+          </label>
           <select
             id="criticidade"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
             value={criticidade}
             onChange={(e) => setCriticidade(e.target.value)}
           >
@@ -96,8 +103,11 @@ function EquipamentoForm({ onAddEquipamento }) {
         </div>
       </div>
 
-      <button type="submit" className="btn-submit">
-        <PlusCircle size={18} />
+      <button
+        type="submit"
+        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
+      >
+        <PlusCircle size={16} />
         Cadastrar Equipamento
       </button>
     </form>

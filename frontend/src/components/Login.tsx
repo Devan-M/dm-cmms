@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
+import { Shield } from 'lucide-react';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -13,7 +14,6 @@ const Login: React.FC = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // useEffect: Se o usuário já estiver autenticado, redireciona para a home
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/');
@@ -42,23 +42,21 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="login-container min-h-screen flex items-center justify-center bg-slate-900 p-4">
-      <div className="login-card w-full max-w-md bg-white rounded-xl shadow-2xl p-8 border border-slate-100">
-        <div className="login-header text-center mb-6">
-          <div className="login-logo-icon inline-flex items-center justify-center w-14 h-14 bg-blue-50 text-blue-600 rounded-full mb-3">
-            <svg className="w-8 h-8" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
+    <div className="flex min-h-screen items-center justify-center bg-slate-950 p-4 font-sans text-slate-900">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-white p-8 shadow-2xl">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 shadow-xs">
+            <Shield size={28} />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Sistema DM-CMMS</h1>
-          <p className="text-sm text-slate-500 mt-1">Bem-vindo ao sistema de gestão de manutenção</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sistema DM-CMMS</h1>
+          <p className="mt-1 text-sm text-slate-500">Gestão integrada de manutenção industrial</p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label 
               htmlFor="email"
-              style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700"
             >
               E-mail
             </label>
@@ -68,19 +66,7 @@ const Login: React.FC = () => {
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
               required 
-              style={{
-                display: 'block',
-                width: '100%',
-                height: '44px',
-                padding: '0.625rem 0.875rem',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                fontSize: '0.95rem',
-                color: '#0f172a',
-                backgroundColor: '#ffffff',
-                boxSizing: 'border-box',
-                outline: 'none',
-              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50"
               placeholder="seu@email.com"
               disabled={carregando}
             />
@@ -89,7 +75,7 @@ const Login: React.FC = () => {
           <div>
             <label 
               htmlFor="senha"
-              style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700"
             >
               Senha
             </label>
@@ -99,44 +85,16 @@ const Login: React.FC = () => {
               value={senha} 
               onChange={(e) => setSenha(e.target.value)} 
               required 
-              style={{
-                display: 'block',
-                width: '100%',
-                height: '44px',
-                padding: '0.625rem 0.875rem',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                fontSize: '0.95rem',
-                color: '#0f172a',
-                backgroundColor: '#ffffff',
-                boxSizing: 'border-box',
-                outline: 'none',
-              }}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50"
               placeholder="••••••••"
               disabled={carregando}
             />
           </div>
 
-          <div style={{ marginTop: '10px' }}>
+          <div className="pt-2">
             <button 
               type="submit" 
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '100%',
-                height: '44px',
-                padding: '0 1rem',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                fontWeight: 600,
-                fontSize: '0.95rem',
-                borderRadius: '8px',
-                border: 'none',
-                cursor: carregando ? 'not-allowed' : 'pointer',
-                boxSizing: 'border-box',
-                transition: 'background-color 0.2s',
-              }}
+              className="flex w-full items-center justify-center rounded-lg bg-blue-600 py-2.5 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 transition"
               disabled={carregando}
             >
               {carregando ? 'Entrando...' : 'Entrar no Sistema'}

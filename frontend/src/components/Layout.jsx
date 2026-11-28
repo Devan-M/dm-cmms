@@ -12,14 +12,12 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import '../styles/layout.css';
 import { useAuth } from '../contexts/AuthContext';
 import { apiRequest } from '../services/api';
 
 /**
  * Componente Layout
- * Shell da aplicação: sidebar fixa + área de conteúdo.
- * Usa <Outlet /> do React Router para renderizar a página ativa.
+ * Shell da aplicação: sidebar fixa + área de conteúdo em Tailwind CSS.
  */
 function Layout() {
   const navigate = useNavigate();
@@ -31,7 +29,6 @@ function Layout() {
   const [totalEq, setTotalEq] = useState(0);
   const [osAbertas, setOsAbertas] = useState(0);
 
-  // Recarrega contadores sempre que a rota mudar ou a cada intervalo (para manter atualizado)
   useEffect(() => {
     async function carregarTotais() {
       try {
@@ -56,7 +53,6 @@ function Layout() {
     }
 
     carregarTotais();
-    // Atualiza automaticamente a cada 10 segundos para refletir alterações
     const intervalo = setInterval(carregarTotais, 10000);
     return () => clearInterval(intervalo);
   }, [location.pathname]);
@@ -66,108 +62,138 @@ function Layout() {
     navigate('/login', { replace: true });
   };
 
+  const navItemClasses = ({ isActive }) =>
+    `flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+      isActive
+        ? 'bg-blue-600 text-white shadow-sm'
+        : 'text-slate-400 hover:bg-slate-800/80 hover:text-white'
+    } ${sidebarColapsada ? 'justify-center px-0' : ''}`;
+
   return (
-    <div className={`shell${sidebarColapsada ? ' shell--collapsed' : ''}`}>
-      {/* Sidebar lateral fixa — estilo fiel ao legacy-frontend */}
-      <header className={`sidebar${menuAberto ? ' sidebar--mobile-open' : ''}`}>
-        <div className="sidebar-brand">
-          <div className="sidebar-logo-icon">
-            <Wrench size={20} color="#ffffff" />
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans">
+      {/* Sidebar Lateral */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col justify-between border-r border-slate-800 bg-slate-950 p-4 text-slate-300 transition-all duration-300 ease-in-out md:static ${
+          sidebarColapsada ? 'w-20' : 'w-64'
+        } ${menuAberto ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+      >
+        <div>
+          {/* Brand header */}
+          <div className="relative mb-6 flex items-center gap-3 border-b border-slate-800 pb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-500 text-white shadow-sm">
+              <Wrench size={20} />
+            </div>
+            {!sidebarColapsada && (
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <h1 className="truncate text-base font-bold text-white tracking-tight">DM-CMMS</h1>
+                <p className="truncate text-xs text-slate-400">Gestão de Manutenção</p>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarColapsada((v) => !v)}
+              className="hidden md:flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-white transition"
+              aria-label={sidebarColapsada ? 'Expandir sidebar' : 'Recolher sidebar'}
+              title={sidebarColapsada ? 'Expandir sidebar' : 'Recolher sidebar'}
+            >
+              {sidebarColapsada ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+            </button>
           </div>
-          <div className="sidebar-brand-copy">
-            <h1>DM-CMMS</h1>
-            <p>Gestão de Manutenção</p>
-          </div>
-          <button
-            type="button"
-            className="sidebar-collapse-button"
-            onClick={() => setSidebarColapsada((v) => !v)}
-            aria-label={sidebarColapsada ? 'Expandir sidebar' : 'Recolher sidebar'}
-            title={sidebarColapsada ? 'Expandir sidebar' : 'Recolher sidebar'}
-          >
-            {sidebarColapsada ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
+
+          {/* Navegação */}
+          <nav aria-label="Navegação principal">
+            <ul className="space-y-1.5">
+              <li>
+                <NavLink to="/" end title="Dashboard" onClick={() => setMenuAberto(false)} className={navItemClasses}>
+                  <LayoutDashboard size={18} className="shrink-0" />
+                  {!sidebarColapsada && <span>Dashboard</span>}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/equipamentos" title="Equipamentos" onClick={() => setMenuAberto(false)} className={navItemClasses}>
+                  <Settings size={18} className="shrink-0" />
+                  {!sidebarColapsada && <span>Equipamentos</span>}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/ordens" title="Ordens de Serviço" onClick={() => setMenuAberto(false)} className={navItemClasses}>
+                  <ClipboardList size={18} className="shrink-0" />
+                  {!sidebarColapsada && <span>Ordens de Serviço</span>}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink to="/usuarios" title="Minha Conta" onClick={() => setMenuAberto(false)} className={navItemClasses}>
+                  <UserRound size={18} className="shrink-0" />
+                  {!sidebarColapsada && <span>Minha Conta</span>}
+                </NavLink>
+              </li>
+            </ul>
+          </nav>
         </div>
 
-        {/* Navegação principal com NavLink (adiciona classe 'active' automaticamente) */}
-        <nav aria-label="Navegação principal">
-          <ul className="sidebar-nav">
-            <li>
-              <NavLink to="/" end title="Dashboard" onClick={() => setMenuAberto(false)}>
-                <LayoutDashboard size={16} />
-                <span>Dashboard</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/equipamentos" title="Equipamentos" onClick={() => setMenuAberto(false)}>
-                <Settings size={16} />
-                <span>Equipamentos</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/ordens" title="Ordens de Serviço" onClick={() => setMenuAberto(false)}>
-                <ClipboardList size={16} />
-                <span>Ordens de Serviço</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/usuarios" title="Minha Conta" onClick={() => setMenuAberto(false)}>
-                <UserRound size={16} />
-                <span>Minha Conta</span>
-              </NavLink>
-            </li>
-          </ul>
-        </nav>
-
-        <div className="sidebar-account">
-          <span className="sidebar-account-name">{user?.nome || 'Conta'}</span>
-          <button type="button" onClick={sair} title="Sair" aria-label="Sair">
-            <LogOut size={16} />
-            <span>Sair</span>
-          </button>
-        </div>
-
-        {/* Badges de resumo na sidebar */}
-        <div className="sidebar-stats">
-          <div className="sidebar-stat-item">
-            <span className="sidebar-stat-label">Equipamentos</span>
-            <span className="sidebar-stat-value">{totalEq}</span>
+        {/* Rodapé da Sidebar: Conta e KPIs */}
+        <div className="space-y-4 border-t border-slate-800/80 pt-4">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-slate-900/60 p-2.5">
+            {!sidebarColapsada && (
+              <span className="truncate text-xs font-medium text-slate-300" title={user?.nome || 'Conta'}>
+                {user?.nome || 'Conta'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={sair}
+              title="Sair"
+              aria-label="Sair"
+              className={`flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 transition ${
+                sidebarColapsada ? 'mx-auto' : ''
+              }`}
+            >
+              <LogOut size={16} />
+              {!sidebarColapsada && <span>Sair</span>}
+            </button>
           </div>
-          <div className="sidebar-stat-item">
-            <span className="sidebar-stat-label">OS Abertas</span>
-            <span className="sidebar-stat-value sidebar-stat-alert">{osAbertas}</span>
-          </div>
-        </div>
-      </header>
 
-      {/* Botão flutuante para abrir menu no mobile */}
+          {!sidebarColapsada && (
+            <div className="grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="rounded-lg bg-slate-900 p-2">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">Ativos</span>
+                <span className="text-sm font-semibold text-white">{totalEq}</span>
+              </div>
+              <div className="rounded-lg bg-slate-900 p-2">
+                <span className="block text-[10px] uppercase tracking-wider text-slate-400">OS Abertas</span>
+                <span className="text-sm font-semibold text-amber-400">{osAbertas}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Botão Mobile */}
       <button
         type="button"
-        className="mobile-menu-button"
+        className="fixed bottom-4 right-4 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg md:hidden hover:bg-blue-700 transition"
         aria-label={menuAberto ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
         aria-expanded={menuAberto}
         onClick={() => setMenuAberto((v) => !v)}
       >
-        {menuAberto ? <X size={20} /> : <Menu size={20} />}
+        {menuAberto ? <X size={22} /> : <Menu size={22} />}
       </button>
 
+      {/* Backdrop Mobile */}
       {menuAberto && (
-        <button
-          className="mobile-menu-backdrop"
-          type="button"
-          aria-label="Fechar menu"
+        <div
+          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs md:hidden"
           onClick={() => setMenuAberto(false)}
         />
       )}
 
-      {/* Área principal de conteúdo */}
-      <div className="main-shell">
-        <main>
-          {/* Outlet renderiza a página ativa via React Router repassando dados/props de contexto */}
+      {/* Conteúdo Principal */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <Outlet context={{ totalEq, osAbertas, user, recarregarTotais: () => carregarTotais() }} />
         </main>
 
-        <footer>
+        <footer className="border-t border-slate-200/80 bg-white py-3.5 text-center text-xs text-slate-500">
           <p>DM-CMMS — Sistema de Gestão de Manutenção &copy; 2026</p>
         </footer>
       </div>
