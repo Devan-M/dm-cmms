@@ -6,11 +6,19 @@ import { ArrowLeft, RefreshCw, Trash2, Wrench, Edit3, Save, X, AlertTriangle } f
 import { apiRequest } from '../services/api';
 import { toast } from 'react-toastify';
 
-const EquipamentoDetalhe: React.FC = () => {
+interface EquipamentoDetalheProps {
+  equipamentoSelecionado?: any;
+  onAtualizarEquipamento?: (eq: any) => void;
+}
+
+const EquipamentoDetalhe: React.FC<EquipamentoDetalheProps> = ({
+  equipamentoSelecionado,
+  onAtualizarEquipamento,
+}) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const stateEquipamento = (location.state as { equipamento?: any })?.equipamento;
+  const stateEquipamento = (location.state as { equipamento?: any })?.equipamento || equipamentoSelecionado;
 
   const [equipamento, setEquipamento] = useState<any>(stateEquipamento || null);
   const [carregando, setCarregando] = useState<boolean>(!stateEquipamento);
@@ -33,6 +41,7 @@ const EquipamentoDetalhe: React.FC = () => {
       const res = await apiRequest(`/equipamentos/${id}`);
       const dados = res.equipamento || res.dados || res;
       setEquipamento(dados);
+      onAtualizarEquipamento?.(dados);
 
       setNome(dados.nome || '');
       setCodigo(dados.codigo || '');

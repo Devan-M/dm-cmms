@@ -1,12 +1,13 @@
 // frontend/src/App.tsx
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 // Contexto de Autenticação
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AUTH_UNAUTHORIZED_EVENT } from './services/api';
 
 // Layout shell com sidebar
 import Layout from './components/Layout';
@@ -21,6 +22,7 @@ import OrdemDetalhe from './pages/OrdemDetalhe';
 import Usuarios from './pages/Usuarios';
 import Login from './components/Login';
 import NotFound from './pages/NotFound';
+import Unauthorized from './pages/Unauthorized';
 
 /**
  * Componente de Rota Protegida (Rotas Privadas)
@@ -63,24 +65,74 @@ function PageLoadingOverlay() {
   );
 }
 
+function AuthUnauthorizedListener() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      navigate('/401', { replace: true });
+    };
+
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, [navigate]);
+
+  return null;
+}
+
 function App() {
+  const [equipamentoSelecionado, setEquipamentoSelecionado] = useState<any>(null);
+  const [ordemSelecionada, setOrdemSelecionada] = useState<any>(null);
+
   return (
     <AuthProvider>
       <Router>
         <ToastContainer position="top-right" autoClose={3000} />
+        <AuthUnauthorizedListener />
         <PageLoadingOverlay />
         <Routes>
-          {/* Rota pública de Login */}
+          {/* Rota pública de Login e 401 */}
           <Route path="/login" element={<Login />} />
+          <Route path="/401" element={<Unauthorized />} />
 
           {/* Rotas Privadas */}
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<Layout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="equipamentos" element={<Equipamentos />} />
-              <Route path="equipamentos/:id" element={<EquipamentoDetalhe />} />
-              <Route path="ordens" element={<Ordens />} />
-              <Route path="ordens/:id" element={<OrdemDetalhe />} />
+              <Route
+                index
+                element={
+                  <Dashboard
+                    equipamentoSelecionado={equipamentoSelecionado}
+                    ordemSelecionada={ordemSelecionada}
+                  />
+                }
+              />
+              <Route
+                path="equipamentos"
+                element={<Equipamentos onSelecionarEquipamento={setEquipamentoSelecionado} />}
+              />
+              <Route
+                path="equipamentos/:id"
+                element={
+                  <EquipamentoDetalhe
+                    equipamentoSelecionado={equipamentoSelecionado}
+                    onAtualizarEquipamento={setEquipamentoSelecionado}
+                  />
+                }
+              />
+              <Route
+                path="ordens"
+                element={<Ordens onSelecionarOrdem={setOrdemSelecionada} />}
+              />
+              <Route
+                path="ordens/:id"
+                element={
+                  <OrdemDetalhe
+                    ordemSelecionada={ordemSelecionada}
+                    onAtualizarOrdem={setOrdemSelecionada}
+                  />
+                }
+              />
               <Route path="usuarios" element={<Usuarios />} />
             </Route>
           </Route>

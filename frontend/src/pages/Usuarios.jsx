@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { PlusCircle, RefreshCw, Save, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PlusCircle, RefreshCw, Save, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
 function Usuarios() {
-  const { user: userContext } = useAuth();
+  const { user: userContext, updateUser } = useAuth();
   const [usuario, setUsuario] = useState(null);
   const [usuarios, setUsuarios] = useState([]);
   const [mensagem, setMensagem] = useState('');
@@ -25,7 +25,8 @@ function Usuarios() {
 
   // Paginação
   const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina] = useState(5);
+  const [itensPorPagina, setItensPorPagina] = useState(5);
+  const [expandedUserId, setExpandedUserId] = useState(null);
 
   const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin';
 
@@ -92,7 +93,9 @@ function Usuarios() {
       });
 
       setMensagem('Dados atualizados com sucesso.');
-      setUsuario(resultado.usuario || { ...usuario, ...perfil });
+      const usuarioAtualizado = resultado.usuario || { ...usuario, ...perfil };
+      setUsuario(usuarioAtualizado);
+      updateUser(usuarioAtualizado);
       setSenhas({ senhaAtual: '', novaSenha: '' });
     } catch (error) {
       setErro(error.message);
@@ -143,6 +146,22 @@ function Usuarios() {
         prev.map((u) => (u.id === item.id || u._id === item._id ? { ...u, ativo: novoAtivo } : u))
       );
       setMensagem(`Status de ${item.nome} atualizado.`);
+    } catch (error) {
+      setErro(error.message);
+    }
+  };
+
+  const excluirUsuario = async (item) => {
+    const uid = item.id || item._id;
+    if (!window.confirm(`Deseja realmente excluir o usuário ${item.nome}?`)) return;
+    setMensagem('');
+    setErro('');
+    try {
+      await apiRequest(`/usuarios/${uid}`, {
+        method: 'DELETE',
+      });
+      setUsuarios((prev) => prev.filter((u) => (u.id || u._id) !== uid));
+      setMensagem(`Usuário ${item.nome} excluído com sucesso.`);
     } catch (error) {
       setErro(error.message);
     }
@@ -316,6 +335,17 @@ function Usuarios() {
                 </div>
 
                 <div className="space-y-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Data de Nascimento</label>
+                  <input
+                    type="date"
+                    value={novaConta.dataNascimento}
+                    onChange={(e) => setNovaConta({ ...novaConta, dataNascimento: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-1">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">Perfil</label>
                   <select
                     value={novaConta.perfil}
@@ -323,7 +353,7 @@ function Usuarios() {
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
                   >
                     <option value="tecnico">Técnico</option>
-                    <option value="gestor">Gestor</option>
+                    <option value="supervisor">Supervisor</option>
                     <option value="admin">Administrador</option>
                   </select>
                 </div>
@@ -349,7 +379,85 @@ function Usuarios() {
               <h3 className="text-base font-semibold text-slate-900">Usuários Cadastrados</h3>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Cards */}
+            <div className="divide-y divide-slate-100 min-[1000px]:hidden">
+              {(() => {
+                const inicio = (paginaAtual - 1) * itensPorPagina;
+                const paginados = usuarios.slice(inicio, inicio + itensPorPagina);
+
+                if (paginados.length === 0) {
+                  return (
+                    <div className="px-6 py-8 text-center text-sm text-slate-400">
+                      Nenhum usuário cadastrado.
+                    </div>
+                  );
+                }
+
+                return paginados.map((u) => {
+                  const uid = String(u.id || u._id);
+                  const isExpanded = expandedUserId === uid;
+
+                  return (
+                    <div key={uid} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-800">{u.nome}</p>
+                          <p className="truncate text-xs text-slate-500">{u.email}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${
+                            u.ativo
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}>
+                            {u.ativo ? 'Ativo' : 'Inativo'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedUserId(isExpanded ? null : uid)}
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50"
+                            aria-expanded={isExpanded}
+                            aria-label="Mostrar detalhes do usuário"
+                          >
+                            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="space-y-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase text-slate-400">Perfil</span>
+                            <span className="mt-0.5 inline-flex items-center rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 capitalize">
+                              {u.perfil}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-end gap-2 border-t border-slate-200/70 pt-2">
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                              onClick={() => alternarStatus(u)}
+                            >
+                              <RefreshCw size={13} /> Status
+                            </button>
+                            <button
+                              type="button"
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                              onClick={() => excluirUsuario(u)}
+                            >
+                              <Trash2 size={13} /> Excluir
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden min-[1000px]:block overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600">
                 <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -396,13 +504,22 @@ function Usuarios() {
                             </span>
                           </td>
                           <td className="px-6 py-3.5 text-right">
-                            <button
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
-                              title="Alternar Ativo/Inativo"
-                              onClick={() => alternarStatus(u)}
-                            >
-                              <RefreshCw size={14} />
-                            </button>
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
+                                title="Alternar Ativo/Inativo"
+                                onClick={() => alternarStatus(u)}
+                              >
+                                <RefreshCw size={14} />
+                              </button>
+                              <button
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                                title="Excluir usuário"
+                                onClick={() => excluirUsuario(u)}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -420,8 +537,26 @@ function Usuarios() {
 
               return (
                 <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 gap-3">
-                  <div>
-                    Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{usuarios.length}</strong> usuários
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>
+                      Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{usuarios.length}</strong> usuários
+                    </span>
+                    <label className="inline-flex items-center gap-1.5">
+                      <span>Exibir:</span>
+                      <select
+                        value={itensPorPagina}
+                        onChange={(e) => {
+                          setItensPorPagina(Number(e.target.value));
+                          setPaginaAtual(1);
+                        }}
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+                      >
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </label>
                   </div>
 
                   <div className="flex items-center gap-1.5">

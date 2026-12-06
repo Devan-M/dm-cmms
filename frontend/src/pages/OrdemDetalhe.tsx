@@ -6,11 +6,20 @@ import { ArrowLeft, ClipboardList, Edit3, Save, X, Trash2, Check, ArrowRight } f
 import { apiRequest } from '../services/api';
 import { toast } from 'react-toastify';
 
-const OrdemDetalhe: React.FC = () => {
+interface OrdemDetalheProps {
+  ordemSelecionada?: any;
+  onAtualizarOrdem?: (os: any) => void;
+}
+
+const OrdemDetalhe: React.FC<OrdemDetalheProps> = ({ ordemSelecionada, onAtualizarOrdem }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [ordem, setOrdem] = useState<any>(null);
+  const [ordem, setOrdem] = useState<any>(
+    ordemSelecionada && (ordemSelecionada._id === id || ordemSelecionada.id === id)
+      ? ordemSelecionada
+      : null
+  );
   const [carregando, setCarregando] = useState<boolean>(true);
 
   // Estados de edição
@@ -25,12 +34,13 @@ const OrdemDetalhe: React.FC = () => {
     carregarOrdem();
   }, [id]);
 
-  const carregarOrdem = async () => {
+  const carregarOrdem = async (silencioso = false) => {
     try {
-      setCarregando(true);
+      if (!silencioso) setCarregando(true);
       const res = await apiRequest(`/ordens/${id}`);
       const dados = res.ordem || res;
       setOrdem(dados);
+      onAtualizarOrdem?.(dados);
 
       setTipo(dados.tipo || 'Corretiva');
       setPrioridade(dados.prioridade || 'Média');
@@ -59,7 +69,7 @@ const OrdemDetalhe: React.FC = () => {
       });
       toast.success('Ordem de serviço atualizada com sucesso!');
       setEditando(false);
-      carregarOrdem();
+      carregarOrdem(true);
     } catch (err: any) {
       toast.error(err.message || 'Erro ao atualizar ordem de serviço');
     }
@@ -72,7 +82,7 @@ const OrdemDetalhe: React.FC = () => {
         data: { status: novoStatus },
       });
       toast.success(`Status alterado para ${novoStatus}!`);
-      carregarOrdem();
+      carregarOrdem(true);
     } catch (err: any) {
       toast.error(err.message || 'Erro ao atualizar status');
     }
@@ -99,6 +109,28 @@ const OrdemDetalhe: React.FC = () => {
       const d = new Date(val);
       if (isNaN(d.getTime())) return val;
       return d.toLocaleDateString('pt-BR');
+    } catch {
+      return val;
+    }
+  };
+
+  const formatarDataHora = (val: string | undefined) => {
+    if (!val) return '—';
+    if (val.includes('/')) return val;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+      const [ano, mes, dia] = val.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+    try {
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return val;
+      return d.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
     } catch {
       return val;
     }
@@ -434,23 +466,52 @@ const OrdemDetalhe: React.FC = () => {
 
               {/* Stepper Horizontal */}
               <div className="relative pt-2 pb-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4 relative">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-4 relative">
                   {[
-                    { title: 'Abertura da OS', desc: 'Em Aberto', time: formatarData(ordem.dataAbertura || ordem.createdAt) },
-                    { title: 'Em Execução', desc: 'Em Andamento', time: ordem.status === 'Em Aberto' ? 'Aguardando início' : 'Em progresso' },
-                    { title: 'Conclusão', desc: 'Concluída', time: ordem.status === 'Concluída' ? 'Finalizada' : 'Previsão pendente' },
+                    {
+                      title: 'Abertura',
+                      desc: 'OS aberta',
+                      time: formatarDataHora(ordem.createdAt || ordem.dataAbertura),
+                    },
+                    {
+                      title: 'Aguardando início',
+                      desc: 'Em Aberto',
+                      time: formatarDataHora(ordem.createdAt || ordem.dataAbertura),
+                    },
+                    {
+                      title: 'Em execução',
+                      desc: 'Em Andamento',
+                      time: formatarDataHora(ordem.dataExecucao || ordem.updatedAt),
+                    },
+                    {
+                      title: 'Conclusão',
+                      desc: 'Concluída',
+                      time: formatarDataHora(ordem.dataConclusao || ordem.updatedAt),
+                    },
                   ].map((step, i) => {
-                    const statusSequence = ['Em Aberto', 'Em Andamento', 'Concluída'];
-                    const currentIdx = statusSequence.indexOf(ordem.status);
+                    const currentIdxMap: Record<string, number> = {
+                      'Em Aberto': 1,
+                      'Em Andamento': 2,
+                      'Concluída': 3,
+                    };
+                    const currentIdx = currentIdxMap[ordem.status] ?? -1;
 
                     const isCompleted = ordem.status !== 'Cancelada' && i < currentIdx;
                     const isActive = ordem.status !== 'Cancelada' && i === currentIdx;
-                    const isPending = ordem.status !== 'Cancelada' && i > currentIdx;
+                    const showTime = isCompleted || isActive;
 
                     return (
-                      <div key={step.title} className="relative flex flex-col md:flex-row items-start gap-4">
-                        {/* Linha conectora entre os steps (no desktop) */}
-                        {i < 2 && (
+                      <div key={step.title} className="relative flex flex-row items-start gap-4">
+                        {/* Linha conectora vertical (no mobile) */}
+                        {i < 3 && (
+                          <div
+                            className={`md:hidden absolute left-5 top-10 -bottom-6 w-0.5 z-0 transition-colors ${
+                              isCompleted ? 'bg-slate-900' : 'bg-slate-200'
+                            }`}
+                          />
+                        )}
+                        {/* Linha conectora horizontal (no desktop) */}
+                        {i < 3 && (
                           <div
                             className={`hidden md:block absolute left-10 top-5 -right-4 h-0.5 z-0 transition-colors ${
                               isCompleted ? 'bg-slate-900' : 'bg-slate-200'
@@ -495,7 +556,9 @@ const OrdemDetalhe: React.FC = () => {
                             </span>
                           </div>
 
-                          <p className="mt-1.5 text-[11px] text-slate-400">{step.time}</p>
+                          {showTime && (
+                            <p className="mt-1.5 text-[11px] text-slate-400">{step.time}</p>
+                          )}
                         </div>
                       </div>
                     );

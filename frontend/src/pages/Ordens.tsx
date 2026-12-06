@@ -2,11 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { PlusCircle, Search, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { PlusCircle, Search, ChevronLeft, ChevronRight, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { toast } from 'react-toastify';
 
-const Ordens: React.FC = () => {
+interface OrdensProps {
+  onSelecionarOrdem?: (os: any) => void;
+}
+
+const Ordens: React.FC<OrdensProps> = ({ onSelecionarOrdem }) => {
   const [ordens, setOrdens] = useState<any[]>([]);
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
@@ -18,7 +22,8 @@ const Ordens: React.FC = () => {
 
   // Paginação
   const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina] = useState(6);
+  const [itensPorPagina, setItensPorPagina] = useState(5);
+  const [expandedOsId, setExpandedOsId] = useState<string | null>(null);
 
   // Form
   const [showForm, setShowForm] = useState(false);
@@ -309,7 +314,84 @@ const Ordens: React.FC = () => {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile Cards */}
+            <div className="divide-y divide-slate-100 min-[1000px]:hidden">
+              {(() => {
+                const inicio = (paginaAtual - 1) * itensPorPagina;
+                const paginadas = filtradas.slice(inicio, inicio + itensPorPagina);
+
+                if (paginadas.length === 0) {
+                  return (
+                    <div className="px-6 py-8 text-center text-sm text-slate-400">
+                      Nenhuma ordem de serviço encontrada.
+                    </div>
+                  );
+                }
+
+                return paginadas.map((os) => {
+                  const osId = String(os._id || os.id);
+                  const numOS = os.numero || osId.slice(-4);
+                  const isExpanded = expandedOsId === osId;
+
+                  return (
+                    <div key={osId} className="p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/ordens/${osId}`}
+                            onClick={() => onSelecionarOrdem?.(os)}
+                            className="text-sm font-semibold text-blue-600 hover:underline"
+                          >
+                            #{numOS}
+                          </Link>
+                          <p className="truncate text-sm font-medium text-slate-800">{getNomeEquipamento(os)}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadge(os.status)}`}>
+                            {os.status}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedOsId(isExpanded ? null : osId)}
+                            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50"
+                            aria-expanded={isExpanded}
+                            aria-label="Mostrar detalhes da ordem"
+                          >
+                            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase text-slate-400">Tipo</span>
+                            <span className="font-medium text-slate-800">{os.tipo || 'Corretiva'}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase text-slate-400">Prioridade</span>
+                            <span className={`mt-0.5 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getPrioridadeBadge(os.prioridade)}`}>
+                              {os.prioridade || 'Média'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase text-slate-400">Responsável</span>
+                            <span className="font-medium text-slate-800">{os.responsavel || 'Não atribuído'}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase text-slate-400">Abertura</span>
+                            <span className="font-medium text-slate-800">{formatarData(os.dataAbertura || os.createdAt)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden min-[1000px]:block overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-600">
                 <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
@@ -344,7 +426,11 @@ const Ordens: React.FC = () => {
                       return (
                         <tr key={osId} className="hover:bg-slate-50/60 transition">
                           <td className="px-6 py-3.5 font-medium text-blue-600">
-                            <Link to={`/ordens/${osId}`} className="hover:underline">
+                            <Link
+                              to={`/ordens/${osId}`}
+                              onClick={() => onSelecionarOrdem?.(os)}
+                              className="hover:underline"
+                            >
                               #{numOS}
                             </Link>
                           </td>
@@ -382,8 +468,26 @@ const Ordens: React.FC = () => {
 
               return (
                 <div className="flex flex-col sm:flex-row items-center justify-between border-t border-slate-100 p-4 text-xs text-slate-500 gap-3">
-                  <div>
-                    Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{filtradas.length}</strong> ordens
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>
+                      Mostrando <strong>{inicioIndex}</strong> a <strong>{fimIndex}</strong> de <strong>{filtradas.length}</strong> ordens
+                    </span>
+                    <label className="inline-flex items-center gap-1.5">
+                      <span>Exibir:</span>
+                      <select
+                        value={itensPorPagina}
+                        onChange={(e) => {
+                          setItensPorPagina(Number(e.target.value));
+                          setPaginaAtual(1);
+                        }}
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+                      >
+                        <option value={5}>5</option>
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                      </select>
+                    </label>
                   </div>
 
                   <div className="flex items-center gap-1.5">

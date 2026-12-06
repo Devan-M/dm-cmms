@@ -3,13 +3,19 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { apiRequest } from '../services/api';
-import { Wrench, ClipboardList, CheckCircle2, AlertOctagon, Info } from 'lucide-react';
+import { Wrench, ClipboardList, CheckCircle2, AlertOctagon, Info, ChevronDown, ChevronUp } from 'lucide-react';
 
-const Dashboard: React.FC = () => {
+interface DashboardProps {
+  equipamentoSelecionado?: any;
+  ordemSelecionada?: any;
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ equipamentoSelecionado, ordemSelecionada }) => {
   const layoutData = useOutletContext<{ totalEq?: number; osAbertas?: number; user?: any }>();
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
   const [ordens, setOrdens] = useState<any[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
+  const [expandedOsId, setExpandedOsId] = useState<string | null>(null);
 
   useEffect(() => {
     async function carregarDados() {
@@ -169,7 +175,64 @@ const Dashboard: React.FC = () => {
                   </Link>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Cards */}
+                <div className="divide-y divide-slate-100 min-[1000px]:hidden">
+                  {ordens.slice(0, 5).map((os) => {
+                    const osId = String(os._id || os.id);
+                    const numOS = os.numero || osId.slice(-4);
+                    const isExpanded = expandedOsId === osId;
+
+                    return (
+                      <div key={osId} className="p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <Link to={`/ordens/${osId}`} className="text-sm font-semibold text-blue-600 hover:underline">
+                              #{numOS}
+                            </Link>
+                            <p className="truncate text-sm font-medium text-slate-800">{getNomeEquipamento(os)}</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadge(os.status)}`}>
+                              {os.status}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedOsId(isExpanded ? null : osId)}
+                              className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50"
+                              aria-expanded={isExpanded}
+                              aria-label="Mostrar detalhes da OS"
+                            >
+                              {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                            </button>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                            <div>
+                              <span className="block text-[10px] font-semibold uppercase text-slate-400">Tipo</span>
+                              <span className="font-medium text-slate-800">{os.tipo || 'Corretiva'}</span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-semibold uppercase text-slate-400">Prioridade</span>
+                              <span className={`mt-0.5 inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getCriticidadeBadge(os.prioridade)}`}>
+                                {os.prioridade || 'Normal'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {ordens.length === 0 && (
+                    <div className="px-6 py-8 text-center text-sm text-slate-400">
+                      Nenhuma ordem de serviço cadastrada.
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden min-[1000px]:block overflow-x-auto">
                   <table className="w-full text-left text-sm text-slate-600">
                     <thead className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                       <tr>

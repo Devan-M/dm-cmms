@@ -139,6 +139,103 @@ const listarUsuarios = async (req, res) => {
   }
 };
 
+// GET - Obter perfil do usuário autenticado (Protegido por JWT)
+const obterPerfil = async (req, res) => {
+  try {
+    const usuario = await Usuario.findById(req.usuario.id);
+
+    if (!usuario) {
+      return res.status(401).json({
+        sucesso: false,
+        mensagem: 'Sessão inválida: usuário não encontrado'
+      });
+    }
+
+    if (usuario.bloqueado || !usuario.ativo) {
+      return res.status(403).json({
+        sucesso: false,
+        mensagem: 'Usuário inativo ou bloqueado'
+      });
+    }
+
+    return res.json({
+      sucesso: true,
+      usuario: usuario.toJSON()
+    });
+  } catch (erro) {
+    return res.status(500).json({
+      sucesso: false,
+      mensagem: erro.message
+    });
+  }
+};
+
+// PUT - Atualizar perfil do usuário autenticado (Protegido por JWT)
+const atualizarPerfil = async (req, res) => {
+  try {
+    const { nome, email, dataNascimento } = req.body;
+    const dados = {};
+    if (nome) dados.nome = nome;
+    if (email) dados.email = email;
+    if (dataNascimento) dados.dataNascimento = dataNascimento;
+
+    const usuario = await Usuario.findByIdAndUpdate(req.usuario.id, dados, {
+      returnDocument: 'after',
+      runValidators: true
+    });
+
+    if (!usuario) {
+      return res.status(404).json({
+        sucesso: false,
+        mensagem: 'Usuário não encontrado'
+      });
+    }
+
+    return res.json({
+      sucesso: true,
+      mensagem: 'Perfil atualizado com sucesso',
+      usuario: usuario.toJSON()
+    });
+  } catch (erro) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: erro.message
+    });
+  }
+};
+
+// PATCH - Alternar status ativo/inativo (Protegido por JWT)
+const alternarStatusUsuario = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { ativo } = req.body;
+
+    const usuario = await Usuario.findByIdAndUpdate(
+      id,
+      { ativo: Boolean(ativo) },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!usuario) {
+      return res.status(404).json({
+        sucesso: false,
+        mensagem: 'Usuário não encontrado'
+      });
+    }
+
+    return res.json({
+      sucesso: true,
+      mensagem: 'Status atualizado com sucesso',
+      usuario: usuario.toJSON()
+    });
+  } catch (erro) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: erro.message
+    });
+  }
+};
+
 // GET - Obter usuário por ID (Protegido por JWT)
 const obterUsuario = async (req, res) => {
   try {
@@ -226,6 +323,9 @@ module.exports = {
   criarUsuario,
   autenticar,
   listarUsuarios,
+  obterPerfil,
+  atualizarPerfil,
+  alternarStatusUsuario,
   obterUsuario,
   atualizarUsuario,
   deletarUsuario

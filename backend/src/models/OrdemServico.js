@@ -45,7 +45,11 @@ const ordemServicoSchema = new mongoose.Schema(
     },
     dataAbertura: {
       type: String,
-      default: () => new Date().toISOString().slice(0, 10)
+      default: () => new Date().toISOString()
+    },
+    dataExecucao: {
+      type: String,
+      default: null
     },
     dataConclusao: {
       type: String,

@@ -107,8 +107,12 @@ const atualizarOrdem = async (req, res) => {
     const { id } = req.params;
     const dados = req.body;
 
+    if (dados.status === 'Em Andamento' && !dados.dataExecucao) {
+      dados.dataExecucao = new Date().toISOString();
+    }
+
     if (dados.status === 'Concluída' && !dados.dataConclusao) {
-      dados.dataConclusao = new Date().toISOString().slice(0, 10);
+      dados.dataConclusao = new Date().toISOString();
     }
 
     const ordem = await OrdemServico.findByIdAndUpdate(id, dados, {
