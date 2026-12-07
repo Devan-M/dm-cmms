@@ -32,10 +32,9 @@ A API gerencia 3 entidades principais no MongoDB:
 
 ## 🔐 Controle de Acesso e Permissões (RBAC)
 
-A API implementa middlewares de segurança em `src/middleware/auth.js`:
-- **`authMiddleware`:** Valida o cabeçalho `Authorization: Bearer <token>` e injeta o usuário autenticado na requisição.
-- **`exigirPerfil('admin')`:** Garante que rotas administrativas (ex: listar todos os usuários, criar novas contas, alterar status de usuários) sejam acessadas exclusivamente por administradores.
-- **`selfOuAdmin`:** Permite que o próprio usuário edite seus dados ou que um administrador o faça.
+A API implementa middlewares de segurança em `src/middleware/`:
+- **`authMiddleware` (`auth.js`):** Valida o cabeçalho `Authorization: Bearer <token>` e injeta o usuário autenticado na requisição.
+- **`requireAdmin` (`requireAdmin.js`):** Garante que rotas administrativas (ex: listar todos os usuários, editar, alterar status ou excluir contas) sejam acessadas exclusivamente por administradores, retornando HTTP `403` caso contrário.
 
 ---
 
@@ -51,9 +50,9 @@ Todas as rotas são prefixadas por `/api`.
 | `GET` | `/api/usuarios/me` | Sim | Qualquer | Retorna os dados da conta do usuário autenticado |
 | `PUT` | `/api/usuarios/me` | Sim | Qualquer | Atualiza dados cadastrais e senha do próprio usuário |
 | `GET` | `/api/usuarios` | Sim | `admin` | Lista todos os usuários cadastrados no sistema |
-| `POST` | `/api/usuarios` | Sim | `admin` | Cadastra um novo usuário no sistema |
+| `POST` | `/api/usuarios` | Não | Público | Cadastra um novo usuário no sistema (força perfil `tecnico`) |
 | `PATCH`| `/api/usuarios/:id/status`| Sim | `admin` | Alterna o status do usuário entre Ativo e Inativo |
-| `GET` | `/api/usuarios/:id` | Sim | Self/Admin | Retorna os detalhes de um usuário específico |
+| `GET` | `/api/usuarios/:id` | Sim | `admin` | Retorna os detalhes de um usuário específico |
 | `PUT` | `/api/usuarios/:id` | Sim | `admin` | Edita os dados de um usuário pelo ID |
 | `DELETE`| `/api/usuarios/:id` | Sim | `admin` | Remove um usuário do banco de dados |
 
@@ -98,7 +97,8 @@ backend/
 │   │   ├── ordemController.js
 │   │   └── usuarioController.js
 │   ├── middleware/              # Middlewares de autenticação e RBAC
-│   │   └── auth.js
+│   │   ├── auth.js
+│   │   └── requireAdmin.js
 │   ├── models/                  # Schemas do Mongoose
 │   │   ├── Equipamento.js
 │   │   ├── OrdemServico.js

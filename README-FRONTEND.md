@@ -43,9 +43,9 @@ Interface Single Page Application (SPA) para o **DM-CMMS (Sistema de Gestão de 
 - **Minha Conta & Usuários (`/usuarios`):**
   - Card retrátil de **Dados Pessoais** para edição de informações e troca de senha.
   - Card retrátil de **Cadastrar Novo Usuário** (exibido apenas para administradores).
-  - Tabela de **Usuários Cadastrados** com paginação e ativação/desativação de contas.
-- **Página 404 (`*`):**
-  - Tratamento para rotas inexistentes com atalho para retornar ao Dashboard.
+  - Tabela de **Usuários Cadastrados** com paginação, edição, ativação/desativação e exclusão de contas.
+- **Páginas de Erro (`401`, `403`, `*`):**
+  - Tratamento automático para sessão expirada (`/401`), acesso negado (`/403`, com retorno automático à página anterior) e rotas inexistentes (`*`).
 
 ---
 
@@ -60,6 +60,8 @@ Interface Single Page Application (SPA) para o **DM-CMMS (Sistema de Gestão de 
 | `/ordens` | Privada | Gestão, abertura, filtros e paginação de ordens |
 | `/ordens/:id` | Privada | Ficha técnica da OS e avanço de status |
 | `/usuarios` | Privada | Gestão da conta do usuário e administração de usuários |
+| `/401` | Pública | Sessão expirada ou não autorizada (redireciona para `/login`) |
+| `/403` | Pública | Acesso negado (retorna à página anterior após 5 segundos) |
 | `*` | Pública | Página 404 de rota não encontrada |
 
 ---
@@ -81,6 +83,8 @@ frontend/src/
 │   ├── Ordens.tsx           # Gestão e paginação de ordens de serviço
 │   ├── OrdemDetalhe.tsx     # Detalhamento e ciclo de vida da OS
 │   ├── Usuarios.jsx         # Minha Conta e administração de usuários
+│   ├── Unauthorized.tsx     # Página de erro 401
+│   ├── Forbidden.tsx        # Página de erro 403
 │   └── NotFound.tsx         # Página de erro 404
 ├── services/
 │   └── api.ts               # Instância do Axios com interceptor de tokens JWT
