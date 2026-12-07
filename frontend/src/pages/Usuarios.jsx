@@ -153,7 +153,7 @@ function Usuarios() {
     setErro('');
     setSalvando(true);
     try {
-      await apiRequest('/usuarios', {
+      await apiRequest('/usuarios/admin', {
         method: 'POST',
         data: novaConta,
       });

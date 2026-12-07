@@ -197,7 +197,7 @@ const Ordens: React.FC<OrdensProps> = ({ onSelecionarOrdem }) => {
                 <option>Preventiva</option>
                 <option>Corretiva</option>
                 <option>Preditiva</option>
-                <option>Melhoria</option>
+                <option>Inspeção</option>
               </select>
             </div>
 
@@ -214,7 +214,6 @@ const Ordens: React.FC<OrdensProps> = ({ onSelecionarOrdem }) => {
                 <option>Baixa</option>
                 <option>Média</option>
                 <option>Alta</option>
-                <option>Urgente</option>
               </select>
             </div>
 

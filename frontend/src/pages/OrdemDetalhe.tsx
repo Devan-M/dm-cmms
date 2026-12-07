@@ -267,7 +267,7 @@ const OrdemDetalhe: React.FC<OrdemDetalheProps> = ({ ordemSelecionada, onAtualiz
                 <option>Preventiva</option>
                 <option>Corretiva</option>
                 <option>Preditiva</option>
-                <option>Melhoria</option>
+                <option>Inspeção</option>
               </select>
             </div>
 
@@ -284,7 +284,6 @@ const OrdemDetalhe: React.FC<OrdemDetalheProps> = ({ ordemSelecionada, onAtualiz
                 <option>Baixa</option>
                 <option>Média</option>
                 <option>Alta</option>
-                <option>Urgente</option>
               </select>
             </div>
 

@@ -13,6 +13,7 @@ router.get('/me', authMiddleware, usuarioController.obterPerfil); // Busca os da
 router.put('/me', authMiddleware, usuarioController.atualizarPerfil); // Atualiza dados e senha do próprio usuário
 
 // Rotas administrativas (exigem login + perfil admin)
+router.post('/admin', authMiddleware, requireAdmin, usuarioController.criarUsuarioAdmin); // Cadastra usuário com perfil definido pelo admin
 router.get('/', authMiddleware, requireAdmin, usuarioController.listarUsuarios); // Lista todos os usuários
 router.get('/:id', authMiddleware, requireAdmin, usuarioController.obterUsuario); // Busca um usuário pelo ID
 router.put('/:id', authMiddleware, requireAdmin, usuarioController.atualizarUsuario); // Edita um usuário pelo ID

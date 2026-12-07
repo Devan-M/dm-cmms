@@ -249,12 +249,11 @@ const EquipamentoDetalhe: React.FC<EquipamentoDetalheProps> = ({
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
               >
                 <option>Usinagem</option>
-                <option>Soldagem</option>
-                <option>Pintura</option>
-                <option>Montagem</option>
-                <option>Utilidades</option>
                 <option>Estamparia</option>
+                <option>Utilidades</option>
                 <option>Logística</option>
+                <option>Moldagem</option>
+                <option>Geral</option>
               </select>
             </div>
 
@@ -271,7 +270,6 @@ const EquipamentoDetalhe: React.FC<EquipamentoDetalheProps> = ({
                 <option>Baixa</option>
                 <option>Média</option>
                 <option>Alta</option>
-                <option>Crítica</option>
               </select>
             </div>
 

@@ -337,8 +337,50 @@ const deletarUsuario = async (req, res) => {
   }
 };
 
+// POST - Cria um novo usuário com perfil escolhido (apenas admin)
+const criarUsuarioAdmin = async (req, res) => {
+  try {
+    const { nome, dataNascimento, email, senha, perfil } = req.body;
+
+    if (!nome || !dataNascimento || !email || !senha) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'Nome, data de nascimento, email e senha são obrigatórios'
+      });
+    }
+
+    const usuarioExistente = await Usuario.findOne({ email });
+    if (usuarioExistente) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'Email já cadastrado'
+      });
+    }
+
+    const usuario = await Usuario.create({
+      nome,
+      dataNascimento,
+      email,
+      senha,
+      perfil: perfil || 'tecnico'
+    });
+
+    return res.status(201).json({
+      sucesso: true,
+      mensagem: 'Usuário criado com sucesso',
+      usuario: usuario.toJSON()
+    });
+  } catch (erro) {
+    return res.status(400).json({
+      sucesso: false,
+      mensagem: erro.message
+    });
+  }
+};
+
 module.exports = { // Exporta todas as funções para as rotas
   criarUsuario, // Criar conta
+  criarUsuarioAdmin, // Criar usuário (admin)
   autenticar, // Fazer login
   listarUsuarios, // Listar todos
   obterPerfil, // Ver próprio perfil
