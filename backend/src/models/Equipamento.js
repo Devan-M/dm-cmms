@@ -1,5 +1,9 @@
 const mongoose = require('mongoose');
 
+/**
+ * Schema Mongoose para ativos/equipamentos industriais.
+ * Normaliza `id` na serialização JSON e remove `__v`.
+ */
 const equipamentoSchema = new mongoose.Schema(
   {
     codigo: {

@@ -43,6 +43,7 @@ function ProtectedRoute() {
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
+// Mostra uma tela de carregamento rápida ao trocar de página
 function PageLoadingOverlay() {
   const location = useLocation();
   const firstLoad = useRef(true);
@@ -66,6 +67,7 @@ function PageLoadingOverlay() {
   );
 }
 
+// Escuta erros de acesso (401 e 403) vindos da API e leva o usuário para a tela certa
 function AuthUnauthorizedListener() {
   const navigate = useNavigate();
 

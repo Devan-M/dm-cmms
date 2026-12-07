@@ -1,5 +1,9 @@
 const mongoose = require('mongoose');
 
+/**
+ * Schema Mongoose para Ordens de Serviço (OS) vinculadas a equipamentos.
+ * Controla número sequencial, ciclo de vida de status e custos.
+ */
 const ordemServicoSchema = new mongoose.Schema(
   {
     numero: {
