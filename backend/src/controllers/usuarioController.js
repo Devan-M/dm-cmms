@@ -19,7 +19,7 @@ const gerarToken = (usuario) => {
 // POST - Criar novo usuário (Público / Registro)
 const criarUsuario = async (req, res) => {
   try {
-    const { nome, dataNascimento, email, senha, perfil } = req.body;
+    const { nome, dataNascimento, email, senha } = req.body;
 
     if (!nome || !dataNascimento || !email || !senha) {
       return res.status(400).json({
@@ -41,7 +41,7 @@ const criarUsuario = async (req, res) => {
       dataNascimento,
       email,
       senha,
-      perfil
+      perfil: 'tecnico'
     });
 
     const token = gerarToken(usuario);
@@ -173,16 +173,8 @@ const obterPerfil = async (req, res) => {
 // PUT - Atualizar perfil do usuário autenticado (Protegido por JWT)
 const atualizarPerfil = async (req, res) => {
   try {
-    const { nome, email, dataNascimento } = req.body;
-    const dados = {};
-    if (nome) dados.nome = nome;
-    if (email) dados.email = email;
-    if (dataNascimento) dados.dataNascimento = dataNascimento;
-
-    const usuario = await Usuario.findByIdAndUpdate(req.usuario.id, dados, {
-      returnDocument: 'after',
-      runValidators: true
-    });
+    const { nome, email, dataNascimento, senhaAtual, novaSenha } = req.body;
+    const usuario = await Usuario.findById(req.usuario.id);
 
     if (!usuario) {
       return res.status(404).json({
@@ -190,6 +182,31 @@ const atualizarPerfil = async (req, res) => {
         mensagem: 'Usuário não encontrado'
       });
     }
+
+    if (nome) usuario.nome = nome;
+    if (email) usuario.email = email;
+    if (dataNascimento) usuario.dataNascimento = dataNascimento;
+
+    if (novaSenha) {
+      if (!senhaAtual) {
+        return res.status(400).json({
+          sucesso: false,
+          mensagem: 'Senha atual é obrigatória para alterar a senha'
+        });
+      }
+
+      const senhaValida = await usuario.validarSenha(senhaAtual);
+      if (!senhaValida) {
+        return res.status(400).json({
+          sucesso: false,
+          mensagem: 'Senha atual incorreta'
+        });
+      }
+
+      usuario.senha = novaSenha;
+    }
+
+    await usuario.save();
 
     return res.json({
       sucesso: true,

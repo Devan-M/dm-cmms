@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PlusCircle, RefreshCw, Save, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PlusCircle, RefreshCw, Save, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -27,6 +27,7 @@ function Usuarios() {
   const [paginaAtual, setPaginaAtual] = useState(1);
   const [itensPorPagina, setItensPorPagina] = useState(5);
   const [expandedUserId, setExpandedUserId] = useState(null);
+  const [usuarioEditando, setUsuarioEditando] = useState(null);
 
   const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin';
 
@@ -97,6 +98,44 @@ function Usuarios() {
       setUsuario(usuarioAtualizado);
       updateUser(usuarioAtualizado);
       setSenhas({ senhaAtual: '', novaSenha: '' });
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const abrirEdicaoUsuario = (u) => {
+    setErro('');
+    setMensagem('');
+    setUsuarioEditando({
+      id: u.id || u._id,
+      nome: u.nome || '',
+      email: u.email || '',
+      dataNascimento: formatarDataInput(u.dataNascimento),
+      perfil: u.perfil || 'tecnico',
+    });
+  };
+
+  const salvarEdicaoUsuario = async (event) => {
+    event.preventDefault();
+    if (!usuarioEditando) return;
+    setMensagem('');
+    setErro('');
+    setSalvando(true);
+    try {
+      await apiRequest(`/usuarios/${usuarioEditando.id}`, {
+        method: 'PUT',
+        data: {
+          nome: usuarioEditando.nome,
+          email: usuarioEditando.email,
+          dataNascimento: usuarioEditando.dataNascimento,
+          perfil: usuarioEditando.perfil,
+        },
+      });
+      setMensagem('Usuário atualizado com sucesso.');
+      setUsuarioEditando(null);
+      await carregarDados();
     } catch (error) {
       setErro(error.message);
     } finally {
@@ -506,6 +545,13 @@ function Usuarios() {
                           <td className="px-6 py-3.5 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <button
+                                className="rounded-lg p-1.5 text-slate-400 hover:bg-blue-50 hover:text-blue-600 transition"
+                                title="Editar usuário"
+                                onClick={() => abrirEdicaoUsuario(u)}
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
                                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
                                 title="Alternar Ativo/Inativo"
                                 onClick={() => alternarStatus(u)}
@@ -590,6 +636,84 @@ function Usuarios() {
           </article>
         )}
       </div>
+
+      {usuarioEditando && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+              <h3 className="text-base font-semibold text-slate-800">Editar Usuário</h3>
+              <button
+                type="button"
+                onClick={() => setUsuarioEditando(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={salvarEdicaoUsuario} className="space-y-4 p-6">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Nome</label>
+                <input
+                  type="text"
+                  required
+                  value={usuarioEditando.nome}
+                  onChange={(e) => setUsuarioEditando({ ...usuarioEditando, nome: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={usuarioEditando.email}
+                  onChange={(e) => setUsuarioEditando({ ...usuarioEditando, email: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Data de Nascimento</label>
+                <input
+                  type="date"
+                  required
+                  value={usuarioEditando.dataNascimento}
+                  onChange={(e) => setUsuarioEditando({ ...usuarioEditando, dataNascimento: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Perfil</label>
+                <select
+                  value={usuarioEditando.perfil}
+                  onChange={(e) => setUsuarioEditando({ ...usuarioEditando, perfil: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+                >
+                  <option value="tecnico">Técnico</option>
+                  <option value="supervisor">Supervisor</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setUsuarioEditando(null)}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={salvando}
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition"
+                >
+                  <Save size={15} />
+                  {salvando ? 'Salvando...' : 'Salvar'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

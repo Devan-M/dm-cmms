@@ -5,6 +5,7 @@ import axios, { AxiosRequestConfig, Method } from 'axios';
 export const TOKEN_STORAGE_KEY = 'dm_cmms_token';
 export const USER_STORAGE_KEY = 'dm_cmms_user';
 export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized';
+export const AUTH_FORBIDDEN_EVENT = 'auth:forbidden';
 
 export interface ApiError extends Error {
   status?: number;
@@ -49,6 +50,10 @@ api.interceptors.response.use(
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       localStorage.removeItem(USER_STORAGE_KEY);
       window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    }
+
+    if (status === 403 && !isLoginRequest) {
+      window.dispatchEvent(new Event(AUTH_FORBIDDEN_EVENT));
     }
 
     const mensagem =

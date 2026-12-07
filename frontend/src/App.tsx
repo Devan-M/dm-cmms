@@ -7,7 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 
 // Contexto de Autenticação
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { AUTH_UNAUTHORIZED_EVENT } from './services/api';
+import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from './services/api';
 
 // Layout shell com sidebar
 import Layout from './components/Layout';
@@ -23,6 +23,7 @@ import Usuarios from './pages/Usuarios';
 import Login from './components/Login';
 import NotFound from './pages/NotFound';
 import Unauthorized from './pages/Unauthorized';
+import Forbidden from './pages/Forbidden';
 
 /**
  * Componente de Rota Protegida (Rotas Privadas)
@@ -73,8 +74,16 @@ function AuthUnauthorizedListener() {
       navigate('/401', { replace: true });
     };
 
+    const handleForbidden = () => {
+      navigate('/403');
+    };
+
     window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener(AUTH_FORBIDDEN_EVENT, handleForbidden);
+    return () => {
+      window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener(AUTH_FORBIDDEN_EVENT, handleForbidden);
+    };
   }, [navigate]);
 
   return null;
@@ -91,9 +100,10 @@ function App() {
         <AuthUnauthorizedListener />
         <PageLoadingOverlay />
         <Routes>
-          {/* Rota pública de Login e 401 */}
+          {/* Rota pública de Login, 401 e 403 */}
           <Route path="/login" element={<Login />} />
           <Route path="/401" element={<Unauthorized />} />
+          <Route path="/403" element={<Forbidden />} />
 
           {/* Rotas Privadas */}
           <Route element={<ProtectedRoute />}>
