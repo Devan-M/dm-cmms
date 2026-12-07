@@ -1,80 +1,84 @@
-import React, { useEffect, useState } from 'react';
-import { PlusCircle, RefreshCw, Save, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { useAuth } from '../contexts/AuthContext';
+import React, { useEffect, useState } from 'react'; // Importa o React e os hooks de estado e efeito
+import { PlusCircle, RefreshCw, Save, Trash2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react'; // Importa os ícones da tela
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { useAuth } from '../contexts/AuthContext'; // Importa os dados do usuário logado
 
+// Tela de Minha Conta e Gestão de Usuários (para administradores)
 function Usuarios() {
-  const { user: userContext, updateUser } = useAuth();
-  const [usuario, setUsuario] = useState(null);
-  const [usuarios, setUsuarios] = useState([]);
-  const [mensagem, setMensagem] = useState('');
-  const [erro, setErro] = useState('');
-  const [carregando, setCarregando] = useState(true);
-  const [salvando, setSalvando] = useState(false);
-  const [perfil, setPerfil] = useState({ nome: '', email: '', dataNascimento: '' });
-  const [senhas, setSenhas] = useState({ senhaAtual: '', novaSenha: '' });
-  const [novaConta, setNovaConta] = useState({
-    nome: '',
-    email: '',
-    dataNascimento: '',
-    senha: '',
-    perfil: 'tecnico',
+  const { user: userContext, updateUser } = useAuth(); // Pega o usuário logado e a função para atualizar o contexto
+  const [usuario, setUsuario] = useState(null); // Dados completos do usuário logado
+  const [usuarios, setUsuarios] = useState([]); // Lista de todos os usuários (apenas admin vê)
+  const [mensagem, setMensagem] = useState(''); // Mensagem de sucesso na tela
+  const [erro, setErro] = useState(''); // Mensagem de erro na tela
+  const [carregando, setCarregando] = useState(true); // Indica se está carregando os dados
+  const [salvando, setSalvando] = useState(false); // Indica se está salvando alguma alteração
+  const [perfil, setPerfil] = useState({ nome: '', email: '', dataNascimento: '' }); // Campos do próprio perfil
+  const [senhas, setSenhas] = useState({ senhaAtual: '', novaSenha: '' }); // Campos de troca de senha
+  const [novaConta, setNovaConta] = useState({ // Campos para cadastrar um novo usuário
+    nome: '', // Nome
+    email: '', // E-mail
+    dataNascimento: '', // Data de nascimento
+    senha: '', // Senha inicial
+    perfil: 'tecnico', // Perfil inicial
   });
-  const [expandirCadastro, setExpandirCadastro] = useState(false);
-  const [expandirDados, setExpandirDados] = useState(false);
+  const [expandirCadastro, setExpandirCadastro] = useState(false); // Abre/fecha o card de novo usuário
+  const [expandirDados, setExpandirDados] = useState(false); // Abre/fecha o card de dados pessoais
 
-  // Paginação
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina, setItensPorPagina] = useState(5);
-  const [expandedUserId, setExpandedUserId] = useState(null);
-  const [usuarioEditando, setUsuarioEditando] = useState(null);
+  // Paginação e edição
+  const [paginaAtual, setPaginaAtual] = useState(1); // Página atual da tabela
+  const [itensPorPagina, setItensPorPagina] = useState(5); // Quantos usuários aparecem por página
+  const [expandedUserId, setExpandedUserId] = useState(null); // Qual linha está expandida no celular
+  const [usuarioEditando, setUsuarioEditando] = useState(null); // Usuário selecionado no modal de edição
 
-  const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin';
+  const ehAdmin = usuario?.perfil === 'admin' || userContext?.perfil === 'admin'; // Verifica se quem está logado é admin
 
+  // Converte a data para o formato YYYY-MM-DD aceito pelo campo <input type="date">
   const formatarDataInput = (dataRaw) => {
-    if (!dataRaw) return '';
-    try {
-      const d = new Date(dataRaw);
-      if (isNaN(d.getTime())) return dataRaw;
-      return d.toISOString().slice(0, 10);
-    } catch {
-      return dataRaw;
+    if (!dataRaw) return ''; // Se não tiver data, retorna vazio
+    try { // Tenta converter
+      const d = new Date(dataRaw); // Cria um objeto Date
+      if (isNaN(d.getTime())) return dataRaw; // Se não for data válida, devolve o texto original
+      return d.toISOString().slice(0, 10); // Pega só os 10 primeiros caracteres (AAAA-MM-DD)
+    } catch { // Se der erro:
+      return dataRaw; // Devolve o texto original
     }
   };
 
+  // Busca os dados do usuário logado e, se for admin, busca a lista de usuários
   const carregarDados = async () => {
-    try {
-      setErro('');
-      const resultado = await apiRequest('/usuarios/me');
-      const usr = resultado.usuario || resultado;
-      setUsuario(usr);
-      setPerfil({
-        nome: usr.nome || '',
-        email: usr.email || '',
-        dataNascimento: formatarDataInput(usr.dataNascimento),
+    try { // Tenta buscar na API
+      setErro(''); // Limpa erros anteriores
+      const resultado = await apiRequest('/usuarios/me'); // Busca o próprio perfil
+      const usr = resultado.usuario || resultado; // Extrai o objeto do usuário
+      setUsuario(usr); // Salva no estado
+      setPerfil({ // Preenche o formulário de dados pessoais
+        nome: usr.nome || '', // Nome
+        email: usr.email || '', // E-mail
+        dataNascimento: formatarDataInput(usr.dataNascimento), // Data formatada
       });
 
-      if (usr.perfil === 'admin') {
-        const lista = await apiRequest('/usuarios');
-        setUsuarios(lista.usuarios || lista || []);
+      if (usr.perfil === 'admin') { // Se for administrador:
+        const lista = await apiRequest('/usuarios'); // Busca todos os usuários
+        setUsuarios(lista.usuarios || lista || []); // Salva a lista no estado
       }
-    } catch (error) {
-      setErro(error.message || 'Erro ao carregar dados do usuário');
-      if (userContext) {
-        setUsuario(userContext);
-        setPerfil({
-          nome: userContext.nome || '',
-          email: userContext.email || '',
-          dataNascimento: '',
+    } catch (error) { // Se der erro ao carregar:
+      setErro(error.message || 'Erro ao carregar dados do usuário'); // Mostra o erro na tela
+      if (userContext) { // Se houver dados no contexto, usa como reserva
+        setUsuario(userContext); // Salva usuário do contexto
+        setPerfil({ // Preenche o formulário básico
+          nome: userContext.nome || '', // Nome
+          email: userContext.email || '', // E-mail
+          dataNascimento: '', // Data vazia
         });
       }
-    } finally {
-      setCarregando(false);
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento
     }
   };
 
+  // Carrega os dados assim que a tela abre
   useEffect(() => {
-    carregarDados();
+    carregarDados(); // Chama a função de busca
   }, []);
 
   const salvarConta = async (event) => {

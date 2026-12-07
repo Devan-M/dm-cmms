@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'; // Importa ferramentas de navegação e links do menu
 import {
   Wrench,
   LayoutDashboard,
@@ -11,41 +11,39 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-} from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { apiRequest } from '../services/api';
+} from 'lucide-react'; // Importa os ícones do menu lateral
+import { useAuth } from '../contexts/AuthContext'; // Importa os dados do usuário logado e a função de sair
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
 
-/**
- * Componente Layout
- * Shell da aplicação: sidebar fixa + área de conteúdo em Tailwind CSS.
- */
+// Estrutura padrão das telas internas: menu lateral + área principal de conteúdo
 function Layout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user, logout } = useAuth();
-  const [menuAberto, setMenuAberto] = useState(false);
-  const [sidebarColapsada, setSidebarColapsada] = useState(false);
+  const navigate = useNavigate(); // Hook para trocar de página
+  const location = useLocation(); // Hook para saber em qual página o usuário está
+  const { user, logout } = useAuth(); // Pega o usuário logado e a função logout
+  const [menuAberto, setMenuAberto] = useState(false); // Controla o menu aberto no celular
+  const [sidebarColapsada, setSidebarColapsada] = useState(false); // Controla se o menu lateral está recolhido no computador
 
-  const [totalEq, setTotalEq] = useState(0);
-  const [osAbertas, setOsAbertas] = useState(0);
+  const [totalEq, setTotalEq] = useState(0); // Guarda o total de equipamentos para mostrar no menu
+  const [osAbertas, setOsAbertas] = useState(0); // Guarda o total de ordens abertas para mostrar no menu
 
+  // Busca os totais de equipamentos e ordens sempre que muda de página
   useEffect(() => {
     async function carregarTotais() {
-      try {
-        const [resEq, resOs] = await Promise.allSettled([
-          apiRequest('/equipamentos'),
-          apiRequest('/ordens')
+      try { // Tenta buscar os dados
+        const [resEq, resOs] = await Promise.allSettled([ // Faz as duas buscas ao mesmo tempo
+          apiRequest('/equipamentos'), // Busca equipamentos
+          apiRequest('/ordens') // Busca ordens
         ]);
 
-        if (resEq.status === 'fulfilled') {
-          const dadosEq = Array.isArray(resEq.value) ? resEq.value : (resEq.value.dados || resEq.value.equipamentos || []);
-          setTotalEq(dadosEq.length);
+        if (resEq.status === 'fulfilled') { // Se a busca de equipamentos deu certo:
+          const dadosEq = Array.isArray(resEq.value) ? resEq.value : (resEq.value.dados || resEq.value.equipamentos || []); // Extrai a lista
+          setTotalEq(dadosEq.length); // Atualiza o contador de equipamentos
         }
 
-        if (resOs.status === 'fulfilled') {
-          const dadosOs = Array.isArray(resOs.value) ? resOs.value : (resOs.value.dados || resOs.value.ordens || []);
-          const abertas = dadosOs.filter((o) => o.status === 'Em Aberto' || o.status === 'Em Andamento').length;
-          setOsAbertas(abertas);
+        if (resOs.status === 'fulfilled') { // Se a busca de ordens deu certo:
+          const dadosOs = Array.isArray(resOs.value) ? resOs.value : (resOs.value.dados || resOs.value.ordens || []); // Extrai a lista
+          const abertas = dadosOs.filter((o) => o.status === 'Em Aberto' || o.status === 'Em Andamento').length; // Conta quantas estão abertas
+          setOsAbertas(abertas); // Atualiza o contador de ordens abertas
         }
       } catch (err) {
         console.error('Erro ao atualizar contadores da barra lateral:', err);

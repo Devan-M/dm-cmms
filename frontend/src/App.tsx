@@ -1,38 +1,36 @@
 // frontend/src/App.tsx
 
-import React, { useEffect, useRef, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import React, { useEffect, useRef, useState } from 'react'; // Importa o React e os hooks de efeito, referência e estado
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'; // Importa as ferramentas de rotas e navegação
+import { ToastContainer } from 'react-toastify'; // Importa o container de notificações na tela
+import 'react-toastify/dist/ReactToastify.css'; // Importa o estilo padrão das notificações
 
 // Contexto de Autenticação
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from './services/api';
+import { AuthProvider, useAuth } from './contexts/AuthContext'; // Importa o provedor e o hook de login
+import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from './services/api'; // Importa os eventos de erro 401 e 403
 
 // Layout shell com sidebar
-import Layout from './components/Layout';
+import Layout from './components/Layout'; // Importa o layout padrão com menu lateral
 
 // Páginas da aplicação
-import Dashboard from './pages/Dashboard';
-import Equipamentos from './pages/Equipamentos';
-import EquipamentoDetalhe from './pages/EquipamentoDetalhe';
-import Ordens from './pages/Ordens';
-import OrdemDetalhe from './pages/OrdemDetalhe';
+import Dashboard from './pages/Dashboard'; // Tela inicial com resumo
+import Equipamentos from './pages/Equipamentos'; // Lista de equipamentos
+import EquipamentoDetalhe from './pages/EquipamentoDetalhe'; // Detalhes de um equipamento
+import Ordens from './pages/Ordens'; // Lista de ordens de serviço
+import OrdemDetalhe from './pages/OrdemDetalhe'; // Detalhes de uma ordem
 // @ts-ignore
-import Usuarios from './pages/Usuarios';
-import Login from './components/Login';
-import NotFound from './pages/NotFound';
-import Unauthorized from './pages/Unauthorized';
-import Forbidden from './pages/Forbidden';
+import Usuarios from './pages/Usuarios'; // Tela de conta e usuários
+import Login from './components/Login'; // Tela de login
+import NotFound from './pages/NotFound'; // Tela 404 (página não encontrada)
+import Unauthorized from './pages/Unauthorized'; // Tela 401 (sessão expirada)
+import Forbidden from './pages/Forbidden'; // Tela 403 (acesso negado)
 
-/**
- * Componente de Rota Protegida (Rotas Privadas)
- */
+// Componente que protege as rotas internas: só deixa entrar quem estiver logado
 function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth(); // Pega se está logado e se ainda está carregando
 
-  if (isLoading) {
-    return (
+  if (isLoading) { // Enquanto verifica o login salvo:
+    return ( // Mostra um ícone de carregamento na tela inteira
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-xs text-white" role="status" aria-live="polite">
         <div className="h-9 w-9 animate-spin rounded-full border-3 border-slate-300 border-t-blue-500" aria-hidden="true" />
         <span className="sr-only">Carregando autenticação...</span>
@@ -40,7 +38,7 @@ function ProtectedRoute() {
     );
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />; // Se logado, mostra a rota; senão, manda para o login
 }
 
 // Mostra uma tela de carregamento rápida ao trocar de página
@@ -91,11 +89,12 @@ function AuthUnauthorizedListener() {
   return null;
 }
 
+// Componente principal que junta o provedor de login, as rotas e as notificações
 function App() {
-  const [equipamentoSelecionado, setEquipamentoSelecionado] = useState<any>(null);
-  const [ordemSelecionada, setOrdemSelecionada] = useState<any>(null);
+  const [equipamentoSelecionado, setEquipamentoSelecionado] = useState<any>(null); // Guarda o equipamento escolhido para passar entre telas
+  const [ordemSelecionada, setOrdemSelecionada] = useState<any>(null); // Guarda a ordem escolhida para passar entre telas
 
-  return (
+  return ( // Renderiza toda a estrutura de navegação
     <AuthProvider>
       <Router>
         <ToastContainer position="top-right" autoClose={3000} />
@@ -156,4 +155,4 @@ function App() {
   );
 }
 
-export default App;
+export default App; // Exporta o App para o main.jsx

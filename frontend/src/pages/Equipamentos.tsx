@@ -1,61 +1,64 @@
 // frontend/src/pages/Equipamentos.tsx
 
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { PlusCircle, Search, Trash2, RefreshCw, ChevronLeft, ChevronRight, X, ChevronDown, ChevronUp } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { toast } from 'react-toastify';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { Link } from 'react-router-dom'; // Importa o Link para navegar para os detalhes
+import { PlusCircle, Search, Trash2, RefreshCw, ChevronLeft, ChevronRight, X, ChevronDown, ChevronUp } from 'lucide-react'; // Importa os ícones da tela
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { toast } from 'react-toastify'; // Importa as notificações visuais
 
-export interface Equipamento {
-  id?: string | number;
-  _id?: string;
-  nome: string;
-  codigo: string;
-  setor: string;
-  criticidade: string;
-  status: string;
-  dataCadastro?: string;
+export interface Equipamento { // Formato dos dados de um equipamento
+  id?: string | number; // ID do equipamento
+  _id?: string; // ID alternativo vindo do MongoDB
+  nome: string; // Nome do equipamento
+  codigo: string; // Código único
+  setor: string; // Setor onde fica
+  criticidade: string; // Nível de importância
+  status: string; // Situação atual
+  dataCadastro?: string; // Data de cadastro
 }
 
-interface EquipamentosProps {
-  onSelecionarEquipamento?: (eq: Equipamento) => void;
+interface EquipamentosProps { // Propriedades recebidas do App.tsx
+  onSelecionarEquipamento?: (eq: Equipamento) => void; // Função para avisar qual equipamento foi clicado
 }
 
+// Tela de listagem, busca, criação e exclusão de equipamentos
 const Equipamentos: React.FC<EquipamentosProps> = ({ onSelecionarEquipamento }) => {
-  const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
-  const [carregando, setCarregando] = useState<boolean>(true);
+  const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]); // Lista de equipamentos vinda da API
+  const [carregando, setCarregando] = useState<boolean>(true); // Indica se está carregando a lista
 
-  // Filtros
-  const [busca, setBusca] = useState('');
-  const [filtroSetor, setFiltroSetor] = useState('Todos');
-  const [filtroStatus, setFiltroStatus] = useState('Todos');
+  // Filtros da tabela
+  const [busca, setBusca] = useState(''); // Texto digitado na barra de busca
+  const [filtroSetor, setFiltroSetor] = useState('Todos'); // Setor selecionado no filtro
+  const [filtroStatus, setFiltroStatus] = useState('Todos'); // Status selecionado no filtro
 
   // Paginação
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina, setItensPorPagina] = useState(5);
-  const [expandedEqId, setExpandedEqId] = useState<string | null>(null);
+  const [paginaAtual, setPaginaAtual] = useState(1); // Número da página atual
+  const [itensPorPagina, setItensPorPagina] = useState(5); // Quantos itens aparecem por página
+  const [expandedEqId, setExpandedEqId] = useState<string | null>(null); // Qual linha está expandida no celular
 
-  // Form
-  const [showForm, setShowForm] = useState(false);
-  const [nome, setNome] = useState('');
-  const [codigo, setCodigo] = useState('');
-  const [setor, setSetor] = useState('Usinagem');
-  const [criticidade, setCriticidade] = useState('Média');
+  // Campos do formulário de novo equipamento
+  const [showForm, setShowForm] = useState(false); // Mostra ou esconde o formulário
+  const [nome, setNome] = useState(''); // Nome digitado
+  const [codigo, setCodigo] = useState(''); // Código digitado
+  const [setor, setSetor] = useState('Usinagem'); // Setor escolhido
+  const [criticidade, setCriticidade] = useState('Média'); // Criticidade escolhida
 
+  // Carrega os equipamentos assim que a tela abre
   useEffect(() => {
-    carregarEquipamentos();
+    carregarEquipamentos(); // Chama a função de busca
   }, []);
 
+  // Busca todos os equipamentos na API
   const carregarEquipamentos = async () => {
-    try {
-      setCarregando(true);
-      const res = await apiRequest('/equipamentos');
-      const lista = Array.isArray(res) ? res : (res.dados || res.equipamentos || []);
-      setEquipamentos(lista);
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao carregar equipamentos da API');
-    } finally {
-      setCarregando(false);
+    try { // Tenta buscar
+      setCarregando(true); // Ativa o carregamento
+      const res = await apiRequest('/equipamentos'); // Chama GET /api/equipamentos
+      const lista = Array.isArray(res) ? res : (res.dados || res.equipamentos || []); // Extrai a lista da resposta
+      setEquipamentos(lista); // Salva no estado
+    } catch (err: any) { // Se der erro:
+      toast.error(err.message || 'Erro ao carregar equipamentos da API'); // Mostra notificação de erro
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento
     }
   };
 

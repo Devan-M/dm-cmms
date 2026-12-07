@@ -1,63 +1,66 @@
 // frontend/src/pages/Ordens.tsx
 
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { PlusCircle, Search, ChevronLeft, ChevronRight, X, ChevronDown, ChevronUp } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { toast } from 'react-toastify';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { Link } from 'react-router-dom'; // Importa o Link para navegar para os detalhes da OS
+import { PlusCircle, Search, ChevronLeft, ChevronRight, X, ChevronDown, ChevronUp } from 'lucide-react'; // Importa os ícones da tela
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { toast } from 'react-toastify'; // Importa as notificações visuais
 
-interface OrdensProps {
-  onSelecionarOrdem?: (os: any) => void;
+interface OrdensProps { // Propriedades recebidas do App.tsx
+  onSelecionarOrdem?: (os: any) => void; // Função para avisar qual ordem foi clicada
 }
 
+// Tela de listagem, filtros e abertura de Ordens de Serviço
 const Ordens: React.FC<OrdensProps> = ({ onSelecionarOrdem }) => {
-  const [ordens, setOrdens] = useState<any[]>([]);
-  const [equipamentos, setEquipamentos] = useState<any[]>([]);
-  const [carregando, setCarregando] = useState<boolean>(true);
+  const [ordens, setOrdens] = useState<any[]>([]); // Lista de ordens vinda da API
+  const [equipamentos, setEquipamentos] = useState<any[]>([]); // Lista de equipamentos para escolher ao abrir uma OS
+  const [carregando, setCarregando] = useState<boolean>(true); // Indica se está carregando
 
-  // Filtros
-  const [busca, setBusca] = useState('');
-  const [filtroStatus, setFiltroStatus] = useState('Todos');
-  const [filtroTipo, setFiltroTipo] = useState('Todos');
+  // Filtros da tabela
+  const [busca, setBusca] = useState(''); // Texto digitado na busca
+  const [filtroStatus, setFiltroStatus] = useState('Todos'); // Status selecionado no filtro
+  const [filtroTipo, setFiltroTipo] = useState('Todos'); // Tipo selecionado no filtro
 
   // Paginação
-  const [paginaAtual, setPaginaAtual] = useState(1);
-  const [itensPorPagina, setItensPorPagina] = useState(5);
-  const [expandedOsId, setExpandedOsId] = useState<string | null>(null);
+  const [paginaAtual, setPaginaAtual] = useState(1); // Página atual
+  const [itensPorPagina, setItensPorPagina] = useState(5); // Quantidade de itens por página
+  const [expandedOsId, setExpandedOsId] = useState<string | null>(null); // Qual linha está expandida no celular
 
-  // Form
-  const [showForm, setShowForm] = useState(false);
-  const [codigoEquipamento, setCodigoEquipamento] = useState('');
-  const [tipo, setTipo] = useState('Preventiva');
-  const [prioridade, setPrioridade] = useState('Média');
-  const [responsavel, setResponsavel] = useState('');
-  const [descricao, setDescricao] = useState('');
+  // Campos do formulário de nova ordem
+  const [showForm, setShowForm] = useState(false); // Mostra ou esconde o formulário
+  const [codigoEquipamento, setCodigoEquipamento] = useState(''); // Equipamento escolhido
+  const [tipo, setTipo] = useState('Preventiva'); // Tipo de manutenção
+  const [prioridade, setPrioridade] = useState('Média'); // Prioridade
+  const [responsavel, setResponsavel] = useState(''); // Técnico responsável
+  const [descricao, setDescricao] = useState(''); // Descrição do serviço
 
+  // Carrega ordens e equipamentos assim que a tela abre
   useEffect(() => {
-    carregarDados();
+    carregarDados(); // Chama a função de busca
   }, []);
 
+  // Busca ordens e equipamentos na API ao mesmo tempo
   const carregarDados = async () => {
-    try {
-      setCarregando(true);
-      const [resOrdens, resEquip] = await Promise.allSettled([
-        apiRequest('/ordens'),
-        apiRequest('/equipamentos'),
+    try { // Tenta buscar os dados
+      setCarregando(true); // Ativa o carregamento
+      const [resOrdens, resEquip] = await Promise.allSettled([ // Faz as duas chamadas em paralelo
+        apiRequest('/ordens'), // Busca ordens
+        apiRequest('/equipamentos'), // Busca equipamentos
       ]);
 
-      if (resOrdens.status === 'fulfilled') {
-        const val = resOrdens.value;
-        setOrdens(Array.isArray(val) ? val : (val.dados || val.ordens || []));
+      if (resOrdens.status === 'fulfilled') { // Se a busca de ordens deu certo:
+        const val = resOrdens.value; // Pega o resultado
+        setOrdens(Array.isArray(val) ? val : (val.dados || val.ordens || [])); // Salva as ordens no estado
       }
 
-      if (resEquip.status === 'fulfilled') {
-        const val = resEquip.value;
-        setEquipamentos(Array.isArray(val) ? val : (val.dados || val.equipamentos || []));
+      if (resEquip.status === 'fulfilled') { // Se a busca de equipamentos deu certo:
+        const val = resEquip.value; // Pega o resultado
+        setEquipamentos(Array.isArray(val) ? val : (val.dados || val.equipamentos || [])); // Salva os equipamentos no estado
       }
-    } catch (err) {
-      console.error('Erro ao carregar ordens:', err);
-    } finally {
-      setCarregando(false);
+    } catch (err) { // Se der erro:
+      console.error('Erro ao carregar ordens:', err); // Mostra no console
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento
     }
   };
 

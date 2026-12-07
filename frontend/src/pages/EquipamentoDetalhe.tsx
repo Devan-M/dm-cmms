@@ -1,57 +1,60 @@
 // frontend/src/pages/EquipamentoDetalhe.tsx
 
-import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Trash2, Wrench, Edit3, Save, X, AlertTriangle } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { toast } from 'react-toastify';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'; // Importa ferramentas para ler o ID da URL e navegar
+import { ArrowLeft, RefreshCw, Trash2, Wrench, Edit3, Save, X, AlertTriangle } from 'lucide-react'; // Importa os ícones da tela
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { toast } from 'react-toastify'; // Importa as notificações visuais
 
-interface EquipamentoDetalheProps {
-  equipamentoSelecionado?: any;
-  onAtualizarEquipamento?: (eq: any) => void;
+interface EquipamentoDetalheProps { // Propriedades recebidas do App.tsx
+  equipamentoSelecionado?: any; // Equipamento passado pela lista
+  onAtualizarEquipamento?: (eq: any) => void; // Função para atualizar o equipamento selecionado
 }
 
+// Tela de detalhes, edição e exclusão de um equipamento específico
 const EquipamentoDetalhe: React.FC<EquipamentoDetalheProps> = ({
   equipamentoSelecionado,
   onAtualizarEquipamento,
 }) => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const stateEquipamento = (location.state as { equipamento?: any })?.equipamento || equipamentoSelecionado;
+  const { id } = useParams<{ id: string }>(); // Pega o ID do equipamento da URL
+  const navigate = useNavigate(); // Hook para voltar ou trocar de página
+  const location = useLocation(); // Hook para ler dados enviados na navegação
+  const stateEquipamento = (location.state as { equipamento?: any })?.equipamento || equipamentoSelecionado; // Usa o equipamento já carregado, se houver
 
-  const [equipamento, setEquipamento] = useState<any>(stateEquipamento || null);
-  const [carregando, setCarregando] = useState<boolean>(!stateEquipamento);
+  const [equipamento, setEquipamento] = useState<any>(stateEquipamento || null); // Dados do equipamento exibido
+  const [carregando, setCarregando] = useState<boolean>(!stateEquipamento); // Indica se ainda está carregando
 
-  // Estados de edição
-  const [editando, setEditando] = useState<boolean>(false);
-  const [nome, setNome] = useState('');
-  const [codigo, setCodigo] = useState('');
-  const [setor, setSetor] = useState('Usinagem');
-  const [criticidade, setCriticidade] = useState('Média');
-  const [status, setStatus] = useState('Operacional');
+  // Campos usados quando o usuário clica em Editar
+  const [editando, setEditando] = useState<boolean>(false); // Controla se o modo de edição está aberto
+  const [nome, setNome] = useState(''); // Nome editado
+  const [codigo, setCodigo] = useState(''); // Código editado
+  const [setor, setSetor] = useState('Usinagem'); // Setor editado
+  const [criticidade, setCriticidade] = useState('Média'); // Criticidade editada
+  const [status, setStatus] = useState('Operacional'); // Status editado
 
+  // Busca os dados atualizados sempre que o ID da URL mudar
   useEffect(() => {
-    carregarEquipamento();
+    carregarEquipamento(); // Chama a função de busca
   }, [id]);
 
+  // Busca o equipamento na API pelo ID
   const carregarEquipamento = async () => {
-    try {
-      setCarregando(true);
-      const res = await apiRequest(`/equipamentos/${id}`);
-      const dados = res.equipamento || res.dados || res;
-      setEquipamento(dados);
-      onAtualizarEquipamento?.(dados);
+    try { // Tenta buscar
+      setCarregando(true); // Ativa o carregamento
+      const res = await apiRequest(`/equipamentos/${id}`); // Chama GET /api/equipamentos/:id
+      const dados = res.equipamento || res.dados || res; // Extrai os dados do equipamento
+      setEquipamento(dados); // Salva no estado
+      onAtualizarEquipamento?.(dados); // Atualiza também no App.tsx
 
-      setNome(dados.nome || '');
-      setCodigo(dados.codigo || '');
-      setSetor(dados.setor || 'Usinagem');
-      setCriticidade(dados.criticidade || 'Média');
-      setStatus(dados.status || 'Operacional');
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao carregar detalhes do equipamento');
-    } finally {
-      setCarregando(false);
+      setNome(dados.nome || ''); // Preenche o campo nome
+      setCodigo(dados.codigo || ''); // Preenche o campo código
+      setSetor(dados.setor || 'Usinagem'); // Preenche o campo setor
+      setCriticidade(dados.criticidade || 'Média'); // Preenche o campo criticidade
+      setStatus(dados.status || 'Operacional'); // Preenche o campo status
+    } catch (err: any) { // Se der erro:
+      toast.error(err.message || 'Erro ao carregar detalhes do equipamento'); // Mostra notificação de erro
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento
     }
   };
 

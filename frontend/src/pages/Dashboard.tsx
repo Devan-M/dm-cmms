@@ -1,97 +1,102 @@
 // frontend/src/pages/Dashboard.tsx
 
-import React, { useState, useEffect } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { apiRequest } from '../services/api';
-import { Wrench, ClipboardList, CheckCircle2, AlertOctagon, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { Link, useOutletContext } from 'react-router-dom'; // Importa Link e o contexto vindo do Layout
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { Wrench, ClipboardList, CheckCircle2, AlertOctagon, Info, ChevronDown, ChevronUp } from 'lucide-react'; // Importa os ícones da tela
 
-interface DashboardProps {
-  equipamentoSelecionado?: any;
-  ordemSelecionada?: any;
+interface DashboardProps { // Dados recebidos de outras rotas via props
+  equipamentoSelecionado?: any; // Último equipamento selecionado
+  ordemSelecionada?: any; // Última ordem selecionada
 }
 
+// Tela inicial do sistema com os números gerais e últimas ordens
 const Dashboard: React.FC<DashboardProps> = ({ equipamentoSelecionado, ordemSelecionada }) => {
-  const layoutData = useOutletContext<{ totalEq?: number; osAbertas?: number; user?: any }>();
-  const [equipamentos, setEquipamentos] = useState<any[]>([]);
-  const [ordens, setOrdens] = useState<any[]>([]);
-  const [carregando, setCarregando] = useState<boolean>(true);
-  const [expandedOsId, setExpandedOsId] = useState<string | null>(null);
+  const layoutData = useOutletContext<{ totalEq?: number; osAbertas?: number; user?: any }>(); // Pega dados compartilhados pelo Layout
+  const [equipamentos, setEquipamentos] = useState<any[]>([]); // Lista de equipamentos carregados
+  const [ordens, setOrdens] = useState<any[]>([]); // Lista de ordens carregadas
+  const [carregando, setCarregando] = useState<boolean>(true); // Indica se ainda está buscando os dados
+  const [expandedOsId, setExpandedOsId] = useState<string | null>(null); // Guarda qual ordem está expandida no celular
 
+  // Busca equipamentos e ordens na API assim que a tela abre
   useEffect(() => {
     async function carregarDados() {
-      try {
-        setCarregando(true);
-        const [resEquip, resOrdens] = await Promise.allSettled([
-          apiRequest('/equipamentos'),
-          apiRequest('/ordens'),
+      try { // Tenta buscar os dados
+        setCarregando(true); // Mostra indicador de carregamento
+        const [resEquip, resOrdens] = await Promise.allSettled([ // Faz as duas buscas ao mesmo tempo
+          apiRequest('/equipamentos'), // Busca equipamentos
+          apiRequest('/ordens'), // Busca ordens de serviço
         ]);
 
-        let listaEquip: any[] = [];
-        if (resEquip.status === 'fulfilled') {
-          const val = resEquip.value;
-          listaEquip = Array.isArray(val) ? val : (val.dados || val.equipamentos || []);
-          setEquipamentos(listaEquip);
+        let listaEquip: any[] = []; // Lista temporária de equipamentos
+        if (resEquip.status === 'fulfilled') { // Se a busca de equipamentos deu certo:
+          const val = resEquip.value; // Pega o resultado
+          listaEquip = Array.isArray(val) ? val : (val.dados || val.equipamentos || []); // Extrai o array de equipamentos
+          setEquipamentos(listaEquip); // Salva no estado
         }
 
-        if (resOrdens.status === 'fulfilled') {
-          const val = resOrdens.value;
-          setOrdens(Array.isArray(val) ? val : (val.dados || val.ordens || []));
+        if (resOrdens.status === 'fulfilled') { // Se a busca de ordens deu certo:
+          const val = resOrdens.value; // Pega o resultado
+          setOrdens(Array.isArray(val) ? val : (val.dados || val.ordens || [])); // Salva as ordens no estado
         }
-      } catch (erro) {
-        console.error('Erro ao carregar dados do dashboard:', erro);
-      } finally {
-        setCarregando(false);
+      } catch (erro) { // Se der erro inesperado:
+        console.error('Erro ao carregar dados do dashboard:', erro); // Mostra no console do navegador
+      } finally { // Sempre executa no final:
+        setCarregando(false); // Esconde o carregamento
       }
     }
 
-    carregarDados();
+    carregarDados(); // Chama a função de busca
   }, []);
 
+  // Monta o nome do equipamento para exibir na tabela de ordens
   const getNomeEquipamento = (os: any) => {
-    if (os.nomeEquipamento) return os.nomeEquipamento;
-    const eq = equipamentos.find(e => e._id === os.equipamento || e.codigo === os.codigoEquipamento);
-    if (eq) return `${eq.codigo} — ${eq.nome}`;
-    if (os.codigoEquipamento) return os.codigoEquipamento;
-    return 'Equipamento';
+    if (os.nomeEquipamento) return os.nomeEquipamento; // Se a OS já tem o nome, usa ele
+    const eq = equipamentos.find(e => e._id === os.equipamento || e.codigo === os.codigoEquipamento); // Procura na lista de equipamentos
+    if (eq) return `${eq.codigo} — ${eq.nome}`; // Se achou, mostra código e nome
+    if (os.codigoEquipamento) return os.codigoEquipamento; // Senão, mostra só o código
+    return 'Equipamento'; // Texto padrão
   };
 
-  const totalEq = equipamentos.length;
-  const emOperacao = equipamentos.filter((e) => e.status === 'Operacional').length;
-  const emManutencao = equipamentos.filter((e) => e.status === 'Em Manutenção').length;
-  const osAbertas = ordens.filter((o) => o.status === 'Em Aberto' || o.status === 'Em Andamento').length;
+  const totalEq = equipamentos.length; // Total de equipamentos
+  const emOperacao = equipamentos.filter((e) => e.status === 'Operacional').length; // Quantos estão operando
+  const emManutencao = equipamentos.filter((e) => e.status === 'Em Manutenção').length; // Quantos estão em manutenção
+  const osAbertas = ordens.filter((o) => o.status === 'Em Aberto' || o.status === 'Em Andamento').length; // Quantas ordens estão abertas
 
-  const hoje = new Date().toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const hoje = new Date().toLocaleDateString('pt-BR', { // Formata a data de hoje por extenso
+    weekday: 'long', // Dia da semana
+    year: 'numeric', // Ano
+    month: 'long', // Mês
+    day: 'numeric', // Dia
   });
 
+  // Define a cor da etiqueta de criticidade
   const getCriticidadeBadge = (criticidade: string) => {
-    const val = String(criticidade || 'baixa').toLowerCase();
-    if (val.includes('crit')) {
+    const val = String(criticidade || 'baixa').toLowerCase(); // Converte para minúsculas
+    if (val.includes('crit')) { // Crítica -> vermelho
       return 'bg-rose-50 text-rose-700 border-rose-200';
     }
-    if (val.includes('alt')) {
+    if (val.includes('alt')) { // Alta -> amarelo/âmbar
       return 'bg-amber-50 text-amber-700 border-amber-200';
     }
-    if (val.includes('med')) {
+    if (val.includes('med')) { // Média -> azul
       return 'bg-blue-50 text-blue-700 border-blue-200';
     }
-    return 'bg-slate-100 text-slate-700 border-slate-200';
+    return 'bg-slate-100 text-slate-700 border-slate-200'; // Baixa -> cinza
   };
 
+  // Define a cor da etiqueta de status
   const getStatusBadge = (status: string) => {
-    if (status === 'Operacional' || status === 'Concluída') {
+    if (status === 'Operacional' || status === 'Concluída') { // Verde
       return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
-    if (status === 'Em Aberto' || status === 'Pendente') {
+    if (status === 'Em Aberto' || status === 'Pendente') { // Amarelo
       return 'bg-amber-50 text-amber-700 border-amber-200';
     }
-    if (status === 'Em Andamento') {
+    if (status === 'Em Andamento') { // Azul
       return 'bg-sky-50 text-sky-700 border-sky-200';
     }
-    return 'bg-rose-50 text-rose-700 border-rose-200';
+    return 'bg-rose-50 text-rose-700 border-rose-200'; // Outros -> vermelho
   };
 
   return (

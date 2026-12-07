@@ -1,56 +1,59 @@
 // frontend/src/pages/OrdemDetalhe.tsx
 
-import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Edit3, Save, X, Trash2, Check, ArrowRight } from 'lucide-react';
-import { apiRequest } from '../services/api';
-import { toast } from 'react-toastify';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { useParams, Link, useNavigate } from 'react-router-dom'; // Importa ferramentas para ler o ID da URL e navegar
+import { ArrowLeft, ClipboardList, Edit3, Save, X, Trash2, Check, ArrowRight } from 'lucide-react'; // Importa os ícones da tela
+import { apiRequest } from '../services/api'; // Importa a função para chamar a API
+import { toast } from 'react-toastify'; // Importa as notificações visuais
 
-interface OrdemDetalheProps {
-  ordemSelecionada?: any;
-  onAtualizarOrdem?: (os: any) => void;
+interface OrdemDetalheProps { // Propriedades recebidas do App.tsx
+  ordemSelecionada?: any; // Ordem passada pela lista
+  onAtualizarOrdem?: (os: any) => void; // Função para atualizar a ordem selecionada
 }
 
+// Tela de detalhes, avanço de status, edição e exclusão de uma Ordem de Serviço
 const OrdemDetalhe: React.FC<OrdemDetalheProps> = ({ ordemSelecionada, onAtualizarOrdem }) => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>(); // Pega o ID da ordem da URL
+  const navigate = useNavigate(); // Hook para voltar ou trocar de página
 
-  const [ordem, setOrdem] = useState<any>(
+  const [ordem, setOrdem] = useState<any>( // Usa a ordem recebida por props se o ID bater
     ordemSelecionada && (ordemSelecionada._id === id || ordemSelecionada.id === id)
       ? ordemSelecionada
       : null
   );
-  const [carregando, setCarregando] = useState<boolean>(true);
+  const [carregando, setCarregando] = useState<boolean>(true); // Indica se ainda está carregando
 
-  // Estados de edição
-  const [editando, setEditando] = useState<boolean>(false);
-  const [tipo, setTipo] = useState('');
-  const [prioridade, setPrioridade] = useState('');
-  const [responsavel, setResponsavel] = useState('');
-  const [status, setStatus] = useState('');
-  const [descricao, setDescricao] = useState('');
+  // Campos usados quando o usuário clica em Editar
+  const [editando, setEditando] = useState<boolean>(false); // Controla se o modo de edição está aberto
+  const [tipo, setTipo] = useState(''); // Tipo da ordem
+  const [prioridade, setPrioridade] = useState(''); // Prioridade
+  const [responsavel, setResponsavel] = useState(''); // Técnico responsável
+  const [status, setStatus] = useState(''); // Status atual
+  const [descricao, setDescricao] = useState(''); // Descrição do serviço
 
+  // Busca os dados atualizados sempre que o ID da URL mudar
   useEffect(() => {
-    carregarOrdem();
+    carregarOrdem(); // Chama a função de busca
   }, [id]);
 
+  // Busca a ordem na API pelo ID
   const carregarOrdem = async (silencioso = false) => {
-    try {
-      if (!silencioso) setCarregando(true);
-      const res = await apiRequest(`/ordens/${id}`);
-      const dados = res.ordem || res;
-      setOrdem(dados);
-      onAtualizarOrdem?.(dados);
+    try { // Tenta buscar
+      if (!silencioso) setCarregando(true); // Só mostra carregamento se não for atualização silenciosa
+      const res = await apiRequest(`/ordens/${id}`); // Chama GET /api/ordens/:id
+      const dados = res.ordem || res; // Extrai os dados da ordem
+      setOrdem(dados); // Salva no estado
+      onAtualizarOrdem?.(dados); // Atualiza também no App.tsx
 
-      setTipo(dados.tipo || 'Corretiva');
-      setPrioridade(dados.prioridade || 'Média');
-      setResponsavel(dados.responsavel || '');
-      setStatus(dados.status || 'Em Aberto');
-      setDescricao(dados.descricao || '');
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao carregar detalhes da ordem de serviço');
-    } finally {
-      setCarregando(false);
+      setTipo(dados.tipo || 'Corretiva'); // Preenche o tipo
+      setPrioridade(dados.prioridade || 'Média'); // Preenche a prioridade
+      setResponsavel(dados.responsavel || ''); // Preenche o responsável
+      setStatus(dados.status || 'Em Aberto'); // Preenche o status
+      setDescricao(dados.descricao || ''); // Preenche a descrição
+    } catch (err: any) { // Se der erro:
+      toast.error(err.message || 'Erro ao carregar detalhes da ordem de serviço'); // Mostra notificação de erro
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento
     }
   };
 

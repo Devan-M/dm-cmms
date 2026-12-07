@@ -1,43 +1,46 @@
 // frontend/src/components/Login.tsx
 
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { useAuth } from '../contexts/AuthContext';
-import { Shield } from 'lucide-react';
+import React, { useState, useEffect } from 'react'; // Importa o React e os hooks de estado e efeito
+import { useNavigate } from 'react-router-dom'; // Importa o hook para trocar de página
+import { toast } from 'react-toastify'; // Importa as notificações visuais
+import { useAuth } from '../contexts/AuthContext'; // Importa a função de login e o estado de autenticação
+import { Shield } from 'lucide-react'; // Importa o ícone de escudo
 
+// Tela de entrada (Login) do sistema
 const Login: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [carregando, setCarregando] = useState(false);
+  const [email, setEmail] = useState(''); // Guarda o e-mail digitado
+  const [senha, setSenha] = useState(''); // Guarda a senha digitada
+  const [carregando, setCarregando] = useState(false); // Indica se está enviando o login
 
-  const { login, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
+  const { login, isAuthenticated } = useAuth(); // Pega a função login e se já está autenticado
+  const navigate = useNavigate(); // Hook para redirecionar
 
+  // Se o usuário já estiver logado, manda direto para a página inicial
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/');
+    if (isAuthenticated) { // Se já entrou:
+      navigate('/'); // Vai para o Dashboard
     }
   }, [isAuthenticated, navigate]);
 
+  // Função chamada ao enviar o formulário de login
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setCarregando(true);
+    e.preventDefault(); // Evita recarregar a página
+    setCarregando(true); // Ativa o carregamento no botão
 
-    try {
-      await login(email, senha);
-      toast.success('Login bem-sucedido!', {
-        position: 'top-right',
-        autoClose: 3000,
+    try { // Tenta fazer login
+      await login(email, senha); // Chama a API de login pelo AuthContext
+      toast.success('Login bem-sucedido!', { // Mostra notificação verde
+        position: 'top-right', // Posição na tela
+        autoClose: 3000, // Fecha em 3 segundos
       });
-      navigate('/');
-    } catch (err: any) {
-      toast.error(err.message || 'Falha ao autenticar. Verifique seus dados.', {
-        position: 'top-right',
-        autoClose: 5000,
+      navigate('/'); // Vai para a página inicial
+    } catch (err: any) { // Se o login falhar:
+      toast.error(err.message || 'Falha ao autenticar. Verifique seus dados.', { // Mostra notificação vermelha
+        position: 'top-right', // Posição na tela
+        autoClose: 5000, // Fecha em 5 segundos
       });
-    } finally {
-      setCarregando(false);
+    } finally { // Sempre executa no final:
+      setCarregando(false); // Desativa o carregamento do botão
     }
   };
 
